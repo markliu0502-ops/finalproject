@@ -66,7 +66,20 @@ export async function createOpenAIChatCompletion(
       }),
       signal: AbortSignal.timeout(45_000),
     });
-  } catch (error) {
+} catch (error) {
+    const err = error as Error & {
+      cause?: {
+        name?: string;
+        code?: string;
+      };
+    };
+
+    console.error("[OpenAI Connection Error]", {
+      name: err?.name,
+      causeName: err?.cause?.name,
+      causeCode: err?.cause?.code,
+    });
+
     if (error instanceof Error && error.name === "TimeoutError") {
       throw new ChatProviderError(
         "The model request timed out.",
@@ -97,8 +110,15 @@ export async function createOpenAIChatCompletion(
     }
   }
 
-  if (!response.ok) {
+
+if (!response.ok) {
     const providerError = readProviderError(body);
+
+    console.error("[OpenAI API Error]", {
+      status: response.status,
+      code: providerError.code,
+      requestId: response.headers.get("x-request-id"),
+    });
 
     if (
       providerError.code === "insufficient_quota" ||
