@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f5ef;
+  --foreground: #20231f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+::selection {
+  background: #d7e1d4;
+  color: #20231f;
+}
+
+@keyframes companion-idle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes companion-celebrate {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+
+  35% {
+    transform: translateY(-10px) rotate(-6deg);
+  }
+
+  65% {
+    transform: translateY(0) rotate(4deg);
+  }
+}
+
+.companion-idle {
+  animation: companion-idle 4s ease-in-out infinite;
+}
+
+.companion-celebrate {
+  animation: companion-celebrate 800ms ease-in-out 2;
+  transform-origin: bottom center;
+}
+
+@keyframes tombstone-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tombstone-engraving {
+  from {
+    opacity: 0.1;
+    filter: blur(2px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes brick-award {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+
+  70% {
+    transform: translateY(-2px) scale(1.01);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tombstone-reveal {
+  animation: tombstone-reveal 600ms ease-out both;
+}
+
+.tombstone-engraving {
+  animation: tombstone-engraving 1s ease-out 180ms both;
+}
+
+.brick-award {
+  animation: brick-award 500ms ease-out 550ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .companion-idle,
+  .companion-celebrate,
+  .tombstone-reveal,
+  .tombstone-engraving,
+  .brick-award {
+    animation: none;
+  }
+}

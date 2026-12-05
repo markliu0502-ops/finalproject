@@ -1,0 +1,6 @@
+seed_key,team_member,publication_date,title,scenario,question_text,notification_text,options_json,philosophical_concepts_json,counterexample,is_test_question,philosophical_perspectives_json,reference_materials_json
+question_02,team_member_1,,,,,,,,,false,,
+question_03,team_member_1,,,,,,,,,false,,
+question_04,team_member_2,,,,,,,,,false,,
+question_05,team_member_2,,,,,,,,,false,,
+question_06,team_member_3,,,,,,,,,false,,
