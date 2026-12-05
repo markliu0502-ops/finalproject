@@ -39,15 +39,37 @@ export async function createOpenAIChatCompletion(
   turns: ChatTurn[],
   prompt = defaultChatSystemPrompt,
 ) {
-  const apiKey = process.env.OPENAI_API_KEY;
+const rawApiKey = process.env.OPENAI_API_KEY;
+const apiKey = rawApiKey?.trim();
 
-  if (!apiKey) {
-    throw new ChatProviderError(
-      "OPENAI_API_KEY is not configured.",
-      "LLM_NOT_CONFIGURED",
-      503,
-    );
-  }
+if (!apiKey) {
+  console.error("[OpenAI Config Error]", {
+    reason: "API_KEY_MISSING",
+  });
+
+  throw new ChatProviderError(
+    "OPENAI_API_KEY is not configured.",
+    "LLM_NOT_CONFIGURED",
+    503,
+  );
+}
+
+if (
+  !/^[\x21-\x7E]+$/.test(apiKey) ||
+  !apiKey.startsWith("sk-") ||
+  apiKey.includes('"') ||
+  apiKey.includes("'")
+) {
+  console.error("[OpenAI Config Error]", {
+    reason: "INVALID_API_KEY_FORMAT",
+  });
+
+  throw new ChatProviderError(
+    "OPENAI_API_KEY has an invalid format.",
+    "LLM_NOT_CONFIGURED",
+    503,
+  );
+}
 
   let response: Response;
 
@@ -74,11 +96,40 @@ export async function createOpenAIChatCompletion(
       };
     };
 
-    console.error("[OpenAI Connection Error]", {
-      name: err?.name,
-      causeName: err?.cause?.name,
-      causeCode: err?.cause?.code,
-    });
+const message = err?.message ?? "";
+
+let errorCategory = "UNKNOWN";
+
+if (
+  /bytestring|invalid character|invalid header|header value/i.test(message)
+) {
+  errorCategory = "INVALID_REQUEST_HEADER";
+} else if (
+  /certificate|ssl|tls/i.test(message)
+) {
+  errorCategory = "TLS_CONNECTION_ERROR";
+} else if (
+  /timeout|timed out/i.test(message)
+) {
+  errorCategory = "CONNECTION_TIMEOUT";
+} else if (
+  /dns|enotfound|eai_again/i.test(message)
+) {
+  errorCategory = "DNS_ERROR";
+} else if (
+  /fetch failed|failed to fetch|network/i.test(message)
+) {
+  errorCategory = "NETWORK_FETCH_ERROR";
+}
+
+console.error("[OpenAI Connection Error]", {
+  name: err?.name,
+  causeName: err?.cause?.name,
+  causeCode: err?.cause?.code,
+  errorCategory,
+  nodeVersion: process.version,
+  target: "api.openai.com",
+});
 
     if (error instanceof Error && error.name === "TimeoutError") {
       throw new ChatProviderError(
