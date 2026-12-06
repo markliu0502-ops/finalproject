@@ -131,7 +131,7 @@ export function buildPersonalizationInstructions(
 ) {
   const lines = [
     "다음은 사용자가 고른 대화 방식 참고 설정이야. 이를 표현과 예시의 난이도에만 반영하고, 사용자의 기존 가치관을 강화하거나 결론을 정해주지 마.",
-    `대화 톤: ${preferences.tone === "friendly" ? "친근하고 편안하게" : preferences.tone === "calm" ? "차분하고 서두르지 않게" : "진지하고 신중하게"}.`,
+    `대화 톤: ${preferences.tone === "friendly" ? "친근하고 편안한 한국어 반말로" : preferences.tone === "calm" ? "차분하고 서두르지 않는 존댓말로" : "진지하고 신중한 존댓말로"}.`,
     `질문 난이도: ${preferences.difficulty === "beginner" ? "전문 용어 없이 일상적인 말로" : preferences.difficulty === "advanced" ? "필요하면 가치가 충돌하는 복합적인 일상 상황까지" : "익숙한 일상 표현과 적당한 깊이로"}.`,
     `철학 지식 수준: ${preferences.philosophyLevel === "beginner" ? "철학 용어와 이론을 설명 없이 사용하지 않기" : preferences.philosophyLevel === "advanced" ? "필요한 경우 더 깊은 관점도 소개하되 용어를 풀어서 설명하기" : "개념은 쉽게 설명하고 일상 사례와 연결하기"}.`,
     `반론 강도: ${preferences.counterargumentStrength === "gentle" ? "다른 가능성을 부담 없이 제안하기" : preferences.counterargumentStrength === "challenging" ? "존중을 유지하면서 판단의 전제와 예외를 분명하게 살펴보기" : "공감과 비판적 검토를 균형 있게 하기"}.`,

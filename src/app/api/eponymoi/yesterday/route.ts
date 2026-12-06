@@ -1,3 +1,4 @@
+import { findCurriculum, firstView, savedView } from "@/lib/classroom-curriculum";
 import { fallbackPerspective } from "@/lib/discussion-perspective";
 import { connection } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
@@ -268,11 +269,14 @@ export async function GET(request: Request) {
       | { mode: "reference"; perspective: string | null }
       | null = null;
 
+    const curriculum = findCurriculum(question.question_text);
+    const { data: preferences } = await client.from("user_preferences").select("conversation_tone").eq("user_id", user.id).maybeSingle();
+    const selectedView = curriculum ? savedView(curriculum, ownResults?.data?.perspective_question) ?? firstView(curriculum, optionText.get(ownResults?.data?.initial_option_id ?? "")) : undefined;
     if (perspectiveSelection.data?.selection_mode === "reference") {
       selectedThought = {
         mode: "reference",
         perspective:
-          question.philosophical_perspectives[0] ??
+          selectedView?.name ?? question.philosophical_perspectives[0] ??
           question.philosophical_concepts[0] ??
           fallbackPerspective,
       };
@@ -320,6 +324,7 @@ export async function GET(request: Request) {
       {
         question,
         sameDay,
+        tone: preferences?.conversation_tone ?? "friendly",
         classroom: process.env.CLASSROOM_MODE === "true",
         options: (options ?? []).map((option) => ({
           id: option.id,

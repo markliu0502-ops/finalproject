@@ -1,5 +1,6 @@
 "use client";
 
+import { findCurriculum, firstView, rankViews, politeText } from "@/lib/classroom-curriculum";
 import { classroomQuestions, philosopherSuggestions, perspectiveExplanation } from "@/lib/classroom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,7 @@ type EponymoiPost = {
 
 type FeedData = {
   sameDay?: boolean;
+  tone?: string;
   classroom?: boolean;
   question: {
     title: string;
@@ -147,7 +149,7 @@ function FinalReflectionSummary({ feed }: { feed: FeedData }) {
           </>
         ) : feed.selectedThought?.mode === "reference" ? (
           <p className="mt-1 text-sm leading-6 text-[#77796F]">
-            실제 사용자의 의견이 아닌 참고용 관점입니다:{" "}
+            실제 사용자의 의견이나 사상가의 직접 인용이 아닌 참고용 재구성 관점입니다:{" "}
             {feed.selectedThought.perspective ?? "검토된 철학적 관점"}
           </p>
         ) : (
@@ -400,6 +402,11 @@ export function EponymoiFeed({
   }, [questionId, router]);
 
   const sample = feed?.classroom && !feed.sameDay ? classroomQuestions.find(q => q.title === feed.question?.title) : undefined;
+  const curriculum = findCurriculum(feed?.question?.question_text);
+  const initialChoice = feed?.options.find(option => option.id === feed.result?.initial_option_id)?.optionText;
+  const recommendedView = curriculum ? firstView(curriculum, initialChoice) : undefined;
+  const activeView = curriculum?.views.find(view => view.name === perspective?.referencePerspective) ?? recommendedView;
+  const formatTone = (content: string) => feed?.tone === "calm" || feed?.tone === "serious" ? politeText(content) : content;
   const ownOptionId = feed?.result?.provisional_option_id ?? null;
   const sameChoicePosts = ownOptionId
     ? (feed?.posts.filter((post) => post.optionId === ownOptionId) ?? [])
@@ -417,6 +424,7 @@ export function EponymoiFeed({
   async function generatePerspective(
     mode: "community" | "reference",
     postId = selectedPostId,
+    viewId?: string,
   ) {
     if (
       !feed?.discussionSessionId ||
@@ -436,6 +444,7 @@ export function EponymoiFeed({
         body: JSON.stringify({
           discussionSessionId: feed.discussionSessionId,
           mode,
+          ...(viewId ? {viewId} : {}),
           ...(mode === "community" && postId ? { selectedPostId: postId } : {}),
         }),
       });
@@ -675,7 +684,7 @@ export function EponymoiFeed({
       {feed?.question && (
         <div className="mt-8 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5 sm:p-6">
           <p className="text-[11px] font-medium tracking-[0.16em] text-[#798675]">
-            {feed.classroom ? "체험 질문 " + (classroomQuestions.findIndex(q => q.title === feed.question?.title) + 1) + "일차" : feed.question.publication_date}
+            {feed.classroom && curriculum ? "체험 질문 " + (classroomQuestions.findIndex(q => q.title === feed.question?.title) + 1) + "일차" : feed.question.publication_date}
           </p>
           <p className="mt-3 text-sm font-medium text-[#687A67]">
             {feed.question.title}
@@ -747,11 +756,11 @@ export function EponymoiFeed({
       {sample && feed && (
         <section className="mt-5 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5">
           <h2 className="font-medium">시연용 가상 데이터 · 실제 응답과 별도</h2>
-          <p className="mt-2 text-xs">가상 통계 18명 · 실제 학생의 선택이 아닙니다. 아래 의견은 예시이며 실제 의견으로 선택되지 않습니다.</p>
+          <p className="mt-2 text-xs">가상 통계 20명 · 실제 학생의 선택이 아닙니다. 아래 의견은 예시이며 실제 의견으로 선택되지 않습니다.</p>
           {feed.options.map((option, i) => (
             <div className="mt-4" key={option.id}>
-              <p className="text-sm">{option.optionText} · {[8,6,4][i] ?? 0}명 ({Math.round(([8,6,4][i] ?? 0)/18*100)}%)</p>
-              <div className="mt-2 h-2 rounded-full bg-[#E6E2D6]"><div className="h-2 rounded-full bg-[#788B78]" style={{width: (([8,6,4][i] ?? 0)/18*100)+"%"}} /></div>
+              <p className="text-sm">{option.optionText} · {sample.sampleCounts[i] ?? 0}명 ({(sample.sampleCounts[i] ?? 0)*5}%)</p>
+              <div className="mt-2 h-2 rounded-full bg-[#E6E2D6]"><div className="h-2 rounded-full bg-[#788B78]" style={{width: ((sample.sampleCounts[i] ?? 0)*5)+"%"}} /></div>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">{sample.samples[i]?.map(text => <p key={text} className="rounded-xl border bg-white p-3 text-sm">[가상 의견] {text}</p>)}</div>
             </div>
           ))}
@@ -903,7 +912,30 @@ export function EponymoiFeed({
             </p>
           )}
 
-          {feed.hasComparisonContext && !completed ? (
+          {feed.hasComparisonContext && !completed && curriculum && recommendedView ? (
+            <section className="rounded-2xl border border-[#DCE3D7] bg-[#FBFAF6] p-5">
+              <h2 className="text-sm font-medium text-[#687A67]">5/6 · 다른 관점 만나기</h2>
+              <p className="mt-2 text-xs">최초 선택과 다른 관점을 먼저 살펴보세요.</p>
+              <article className="mt-4 rounded-xl bg-[#EAEDE5] p-4">
+                <p className="text-xs text-[#687A67]">재구성된 관점 · 먼저 만나볼 관점</p>
+                <h3 className="mt-2 font-medium">{recommendedView.name} ({recommendedView.school})</h3>
+                <p className="mt-2 text-sm leading-7">{formatTone(recommendedView.description)}</p>
+                <button type="button" disabled={isComparing || isGeneratingReflection || isSavingFinal} className="mt-3 rounded-full border px-4 py-2 text-sm" onClick={() => void generatePerspective("reference",null,recommendedView.id)}>이 관점과 비교하기</button>
+              </article>
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-medium">다른 관점 더 보기</summary>
+                {curriculum.views.filter(view => view.id !== recommendedView.id).map(view => (
+                  <article key={view.id} className="mt-3 rounded-xl border p-4">
+                    <p className="text-xs text-[#687A67]">재구성된 관점</p>
+                    <h3 className="mt-2 font-medium">{view.name} ({view.school})</h3>
+                    <p className="mt-2 text-sm leading-7">{formatTone(view.description)}</p>
+                    <button type="button" disabled={isComparing || isGeneratingReflection || isSavingFinal} className="mt-3 rounded-full border px-4 py-2 text-sm" onClick={() => void generatePerspective("reference",null,view.id)}>이 관점과 비교하기</button>
+                  </article>
+                ))}
+              </details>
+              <p className="mt-3 text-xs text-[#77796F]">실제 사상가의 발언이 아닌 철학적 사상을 바탕으로 재구성한 설명입니다.</p>
+            </section>
+          ) : feed.hasComparisonContext && !completed ? (
             <div>
               <button
                 className="min-h-12 rounded-full border border-[#9DA895] px-6 py-3 text-sm font-medium text-[#536650] transition hover:bg-[#F0F2EA] disabled:opacity-50"
@@ -945,7 +977,7 @@ export function EponymoiFeed({
                   ? `참고 관점${perspective.referencePerspective ? ` · ${perspective.referencePerspective}` : ""} · 실제 사용자의 의견이 아닙니다`
                   : "실제 사용자의 공개 의견과 비교"}
               </p>
-              {perspective.source === "reference" && <p className="mt-3 text-sm leading-7 text-[#35433A]">{perspectiveExplanation(perspective.referencePerspective)}</p>}
+              {perspective.source === "reference" && <div className="mt-3 text-sm leading-7 text-[#35433A]">{activeView ? <><p className="text-xs font-medium">재구성된 관점 · {activeView.school}</p><p>{formatTone(activeView.description)}</p></> : perspectiveExplanation(perspective.referencePerspective)}</div>}
               <p className="mt-3 text-sm leading-7 text-[#35433A]">
                 {perspective.question}
               </p>
@@ -963,7 +995,7 @@ export function EponymoiFeed({
                   className="mt-5 block text-xs font-medium"
                   htmlFor="reflection-note"
                 >
-                  다른 관점을 접한 뒤 내 최종 생각을 먼저 작성하기
+                  {curriculum ? formatTone(curriculum.finalQuestion) : "다른 관점을 접한 뒤 내 최종 생각을 먼저 작성하기"}
                 </label>
                 <p className="mt-1 text-xs leading-5 text-[#77796F]">
                   생각이 달라지지 않았다면, 지금 입장을 유지하는 이유를 적어 주세요.
@@ -1136,13 +1168,13 @@ export function EponymoiFeed({
               <section className="rounded-2xl bg-white/75 p-4">
                 <h3 className="font-medium">나의 생각과 연결해 볼 사상가 2명</h3>
                 <p className="mt-1 text-xs text-[#77796F]">답변의 가치 관련 표현을 바탕으로 추천한 학습용 후보이며, 성향 진단이 아닙니다.</p>
-                {philosopherSuggestions([feed.result.initial_reason, feed.result.provisional_reason, feed.result.final_statement].join(" ")).map(person => (
-                  <div key={person.name} className="mt-3 rounded-xl border p-3 text-sm"><p className="font-medium">{person.name}</p><p>{person.view}</p><p className="mt-2 text-xs">지금을 산다면 (가상 적용): {person.view}을 바탕으로 오늘의 선택이 어떤 사람에게 어떤 영향을 미치는지 다시 살펴볼 수 있어요.</p></div>
+                {(curriculum ? rankViews(curriculum, optionTextFor(feed, feed.result.final_option_id), [feed.result.final_statement, feed.result.reflection_note].join(" ")).map(v => ({name:v.name,view:v.school,description:v.description})) : philosopherSuggestions([feed.result.initial_reason, feed.result.provisional_reason, feed.result.final_statement].join(" ")).map(v=>({name:v.name,view:v.view,description:v.view}))).map(person => (
+                  <div key={person.name} className="mt-3 rounded-xl border p-3 text-sm"><p className="font-medium">{person.name}</p><p>{person.view}</p><p className="mt-2 text-xs">재구성된 관점 · {formatTone(person.description)}</p><p className="mt-2 text-xs">지금을 산다면 (가상 적용): 이 관점을 오늘의 선택에 적용해 생각을 더 탐색해 볼 수 있어요.</p></div>
                 ))}
               </section>
               <section className="rounded-2xl bg-white/75 p-4 text-sm">
                 <h3 className="font-medium">에포니모이 통계 한 줄</h3>
-                <p className="mt-2">{sample ? "가상 통계: 선택지 1은 8명, 선택지 2는 6명, 선택지 3은 4명 (실제 통계 아님)." : feed.sameDay ? "실제 응답 통계는 다음 날 공개됩니다." : feed.statistics.distributionAvailable ? feed.statistics.options.map(o => o.optionText + " " + o.responsePercentage.toFixed(1) + "%").join(" · ") : "익명 통계가 아직 없거나 소규모 응답 보호를 위해 분포를 공개하지 않아요."}</p>
+                <p className="mt-2">{sample ? "가상 통계: " + sample.sampleCounts.map((n,i)=>String.fromCharCode(65+i)+" "+n+"명").join(" · ") + " (실제 통계 아님)." : feed.sameDay ? "실제 응답 통계는 다음 날 공개됩니다." : feed.statistics.distributionAvailable ? feed.statistics.options.map(o => o.optionText + " " + o.responsePercentage.toFixed(1) + "%").join(" · ") : "익명 통계가 아직 없거나 소규모 응답 보호를 위해 분포를 공개하지 않아요."}</p>
                 <h3 className="mt-4 font-medium">다음 질문</h3>
                 <p className="mt-2">{feed.classroom ? classroomQuestions[classroomQuestions.findIndex(q => q.title === feed.question?.title)+1]?.title ?? "수업 체험을 모두 마쳤어요. 사유의 탑을 확인해 보세요." : "다음 날 공개되는 질문에서 새로운 생각을 시작해 보세요."}</p>
                 <Link className="mt-3 inline-block underline" href="/questions/today">오늘의 질문 확인</Link>

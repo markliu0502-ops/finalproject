@@ -1,3 +1,5 @@
+import { classroomStartDate } from "@/lib/classroom";
+import { addCalendarDays } from "@/lib/service-date";
 import { connection } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { SupabaseConfigurationError } from "@/lib/supabase/server";
@@ -47,9 +49,15 @@ export async function GET() {
       return errorResponse("사유의 탑 기록을 불러오지 못했습니다.", "DATABASE_ERROR", 500);
     }
 
-    const { data: pending, error: pendingError } = await client.from("discussion_sessions")
+    let pendingQuery = client.from("discussion_sessions")
       .select("id, current_step").eq("user_id", user.id).is("completed_at", null)
       .order("created_at", { ascending: false });
+    if (process.env.CLASSROOM_MODE === "true") {
+      const {data: activeQuestions, error: activeError} = await client.from("daily_questions").select("id").gte("publication_date", classroomStartDate).lte("publication_date", addCalendarDays(classroomStartDate,2));
+      if (activeError) return errorResponse("체험 질문을 불러오지 못했습니다.", "DATABASE_ERROR", 500);
+      pendingQuery = pendingQuery.in("question_id", (activeQuestions?.length ? activeQuestions.map(q=>q.id) : ["00000000-0000-0000-0000-000000000000"]));
+    }
+    const { data: pending, error: pendingError } = await pendingQuery;
     if (pendingError) return errorResponse("진행 중 토론을 불러오지 못했습니다.", "DATABASE_ERROR", 500);
     const sessions = completedSessions ?? [];
     const bricks = storedBricks ?? [];

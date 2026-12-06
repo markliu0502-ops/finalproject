@@ -1,3 +1,4 @@
+import { findCurriculum, firstView, savedView } from "@/lib/classroom-curriculum";
 import { fallbackPerspective } from "@/lib/discussion-perspective";
 import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
@@ -212,8 +213,10 @@ export async function POST(request: Request) {
       return errorResponse("비교할 선택지를 찾을 수 없습니다.", "OPTION_NOT_FOUND", 409);
     }
 
+    const curriculum = findCurriculum(question.question_text);
+    const selectedView = curriculum ? savedView(curriculum, result.perspective_question) ?? firstView(curriculum, initialChoice) : undefined;
     const referencePerspective =
-      question.philosophical_perspectives[0] ??
+      selectedView?.name ?? question.philosophical_perspectives[0] ??
       question.philosophical_concepts[0] ??
       fallbackPerspective;
     let selectedThought: ReflectionInput["selectedThought"];
@@ -236,7 +239,7 @@ export async function POST(request: Request) {
     } else {
       selectedThought = {
         mode: "reference",
-        perspective: referencePerspective,
+        perspective: selectedView ? selectedView.name + " · " + selectedView.school + " · 재구성된 관점: " + selectedView.description : referencePerspective,
       };
     }
 
@@ -244,7 +247,7 @@ export async function POST(request: Request) {
       question: {
         scenario: question.scenario,
         text: question.question_text,
-        isTestQuestion: question.is_test_question,
+        isTestQuestion: question.is_test_question && !curriculum,
         concepts: question.philosophical_concepts,
         perspectives: question.philosophical_perspectives,
       },

@@ -1,3 +1,4 @@
+import { findCurriculum, firstView, comparisonQuestion } from "@/lib/classroom-curriculum";
 import { hasCrisisSignal } from "@/lib/llm/safety";
 import { fallbackPerspective } from "@/lib/discussion-perspective";
 import { getServiceDate } from "@/lib/service-date";
@@ -180,7 +181,7 @@ export async function POST(request: Request) {
       }
       post = data;
     }
-    const referencePerspective =
+    let referencePerspective =
       question?.philosophical_perspectives[0] ??
       question?.philosophical_concepts[0] ??
       fallbackPerspective;
@@ -218,6 +219,15 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
+
+    const curriculum = findCurriculum(question.question_text);
+    const selectedView = mode === "reference" && curriculum
+      ? typeof payload.viewId === "string"
+        ? curriculum.views.find(v => v.id === payload.viewId)
+        : firstView(curriculum, initialChoice)
+      : undefined;
+    if (mode === "reference" && curriculum && !selectedView) return Response.json({ error: "이 질문에 등록된 관점을 선택해 주세요." }, { status: 400 });
+    if (selectedView) referencePerspective = selectedView.name;
 
     const selection = await client
       .from("perspective_selections")
@@ -285,7 +295,9 @@ export async function POST(request: Request) {
                 post.reason_publication_consent ? post.public_reason : null,
             },
           })
-        : await generatePerspectiveQuestion({
+        : selectedView
+          ? { comparisonType: "reference_perspective" as const, question: comparisonQuestion(selectedView, storedPreferences?.conversation_tone) }
+          : await generatePerspectiveQuestion({
             ...perspectiveContext,
             mode: "reference",
             reference: {

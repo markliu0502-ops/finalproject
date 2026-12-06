@@ -1,9 +1,6 @@
-export const classroomStartDate = "2020-01-01";
-export const classroomQuestions = [
-  { title: "친구의 새 옷에 어떻게 답할까?", samples: [["기분을 상하게 하지 않는 게 먼저야.","친구가 자신감을 얻었으면 좋겠어."],["신뢰를 위해 솔직하게 말하고 싶어.","거짓말보다 부드러운 사실이 낫다고 생각해."],["상대의 상황에 따라 표현을 달리할래.","좋아하는 부분을 찾아 말할 수 있어."]] },
-  { title: "리셀과 오픈런, 공정한 거래일까?", samples: [["시간과 노력을 들인 보상이라고 생각해.","자유롭게 가격을 정할 수 있어야 해."],["돈이 부족한 사람의 기회가 줄어들어.","자동 구매로 시장을 독점하면 불공정해."],["적정한 가격과 구매 방법에 따라 달라져.","구매 제한을 지키는지가 중요해."]] },
-  { title: "돈을 내고 줄을 건너뛰어도 될까?", samples: [["추가 비용을 내는 서비스이니 괜찮아.","수익으로 서비스가 개선될 수 있어."],["돈에 따라 기회가 달라지는 건 불공정해.","기다린 사람의 시간도 존중해야 해."],["기본 대기 시간과 접근성에 따라 달라져.","건강상 도움이 필요한 사람은 예외가 필요해."]] },
-] as const;
+import { curriculum } from "./classroom-curriculum";
+export const classroomStartDate = "2020-02-01";
+export const classroomQuestions = curriculum;
 export function perspectiveExplanation(name: string | null | undefined) {
   if (name?.includes("공리")) return "공리주의는 행동이 가져오는 행복과 불편을 함께 고려해. 이 상황에서 각 선택이 나와 상대방, 주변 사람에게 어떤 결과를 가져올지 비교해 볼 수 있어.";
   if (name?.includes("정의") || name?.includes("공정")) return "정의의 관점은 누구에게나 공정한 기회와 규칙이 보장되는지를 살펴봐. 내가 유리한 위치가 아니어도 같은 규칙에 동의할지 생각해 볼 수 있어.";
