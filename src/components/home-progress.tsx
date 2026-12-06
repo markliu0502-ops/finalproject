@@ -200,6 +200,105 @@ export function HomeProgress() {
         ) : null}
       </div>
 
+<details className="mt-4 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-4">
+  <summary className="cursor-pointer text-sm font-medium text-[#35483E]">
+    사유의 탑 성장 예시 보기
+  </summary>
+
+  <p className="mt-2 text-xs leading-5 text-[#77796F]">
+    시연용 예시입니다. 실제 토론 기록에는 포함되지 않아요.
+  </p>
+
+  <div className="mt-4 grid grid-cols-3 items-end gap-2">
+
+    {[1, 4, 12].map((count) => (
+      <div key={count} className="min-w-0 text-center">
+
+        <svg
+          aria-hidden="true"
+          className="mx-auto w-full max-w-24"
+          viewBox="0 0 320 88"
+        >
+          <path
+            d="m43 68 117-57 117 57H43Z"
+            fill="#788B78"
+            stroke="#43594C"
+            strokeLinejoin="round"
+            strokeWidth="3"
+          />
+
+          <path
+            d="M25 71h270"
+            stroke="#43594C"
+            strokeWidth="6"
+          />
+
+          <path
+            d="M55 78h210v10H55z"
+            fill="#D9CCB8"
+            stroke="#B9AA93"
+          />
+
+          <circle
+            cx="160"
+            cy="8"
+            r="5"
+            fill="#B28B55"
+          />
+        </svg>
+
+        <div
+          aria-hidden="true"
+          className="mx-auto flex max-w-24 flex-col-reverse gap-1 border-x border-[#BDAE94] bg-[#F3EADB] p-1"
+        >
+          {Array.from(
+            { length: Math.ceil(count / 4) },
+            (_, rowIndex) => (
+              <div
+                key={rowIndex}
+                className="flex justify-center gap-0.5"
+              >
+                {Array.from(
+                  {
+                    length: Math.min(
+                      4,
+                      count - rowIndex * 4
+                    )
+                  },
+                  (_, brickIndex) => (
+                    <span
+                      key={brickIndex}
+                      className="h-4 w-4 rounded-sm border border-[#BDAE94] bg-[#E9DDC9]"
+                    />
+                  )
+                )}
+              </div>
+            )
+          )}
+        </div>
+
+        <div className="mx-auto h-2 max-w-24 bg-[#D9CCB8]" />
+
+        <p className="mt-2 text-xs font-medium text-[#35483E]">
+          토론 {count}회
+        </p>
+
+        <p className="text-[10px] text-[#77796F]">
+          벽돌 {count}개
+        </p>
+
+      </div>
+    ))}
+
+  </div>
+
+  <p className="mt-3 text-xs leading-5 text-[#77796F]">
+    토론을 마칠 때마다 비석과 벽돌이 하나씩 생기고,
+    벽돌 네 개가 한 층을 이룹니다.
+  </p>
+
+</details>
+
       {selectedBrick ? (
         <section
           aria-live="polite"
