@@ -75,15 +75,15 @@ export function firstView(q: Curriculum, option: string | undefined) {
   return q.views.find(v => v.id === q.firstViews[q.options.indexOf(option ?? "")]) ?? q.views[0];
 }
 // One question per turn: where the curated text contains two questions, use the first.
-export function comparisonQuestion(view: CuratedView, tone?: string) {
+export function comparisonQuestion(view: CuratedView, _tone?: string) {
   const text = view.questions[0].split("?")[0] + "?";
-  return tone === "calm" || tone === "serious" ? politeText(text) : text;
+  return politeText(text);
 }
 export function politeText(text: string) {
   return text.replace(/네가/g,"당신이").replace(/너는/g,"당신은").replace(/뭐야\?/g,"무엇인가요?").replace(/볼래\?/g,"볼까요?").replace(/까\?/g,"까요?").replace(/거야\?/g,"건가요?").replace(/어\?/g,"어요?").replace(/해\?/g,"하나요?").replace(/야\?/g,"인가요?").replace(/거야\./g,"거예요.").replace(/이야\./g,"이에요.").replace(/봐야 해\./g,"봐야 해요.").replace(/해\./g,"해요.").replace(/봐\./g,"봐요.").replace(/있어\./g,"있어요.").replace(/없어\./g,"없어요.").replace(/돼\./g,"돼요.").replace(/않아\./g,"않아요.").replace(/달라져\./g,"달라져요.").replace(/때문이야\./g,"때문이에요.");
 }
 export function savedView(q: Curriculum, question: string | null | undefined) {
-  return q.views.find(v => question === comparisonQuestion(v) || question === comparisonQuestion(v,"calm"));
+  return q.views.find(v => question === comparisonQuestion(v) || question === v.questions[0].split("?")[0] + "?");
 }
 export function rankViews(q: Curriculum, choice: string, text: string) {
   const aligned = q.date.endsWith("01") ? ["mill","kant","aristotle","aristotle"] : q.date.endsWith("02") ? ["nozick","sandel","rawls","rawls"] : ["mill","sandel","rawls","rawls"];
@@ -92,7 +92,7 @@ export function rankViews(q: Curriculum, choice: string, text: string) {
     return score(b)-score(a);
   }).slice(0,2);
 }
-export const dialogueExample = "예시(1일차 C): 사용자: 거짓말은 들키면 신뢰가 깨지니까. AI: 신뢰가 깨지는 게 걱정이구나. 표현을 조절하는 것과 거짓말은 어디서부터 달라진다고 생각해? 사용자: 사실은 그대로 말하고 말투랑 순서만 바꾸는 거. AI: 사실은 지키고 방식만 바꾸는 거네. 실제로 그렇게 말해봤던 경험이 있어? 사용자: 친구 그림에 좋은 점부터 말했어. AI: 좋은 점부터 말했구나. 부드럽게 말했는데도 친구가 크게 상처받았다면 어떤 판단을 내릴까?";
+export const dialogueExample = "예시(1일차 C): 사용자: 거짓말은 들키면 신뢰가 깨지니까. AI: 신뢰가 깨지는 게 걱정되시는군요. 표현을 조절하는 것과 거짓말은 어디서부터 달라진다고 생각하시나요? 사용자: 사실은 그대로 말하고 말투랑 순서만 바꾸는 거. AI: 사실은 지키고 방식만 바꾸는 거군요. 실제로 그렇게 말해 본 경험이 있나요? 사용자: 친구 그림에 좋은 점부터 말했어. AI: 좋은 점부터 말하셨군요. 부드럽게 말했는데도 친구가 크게 상처받았다면 어떤 판단을 내리시겠어요?";
 export function stageGuide(question: string, option: string, stage: number) {
   const q = findCurriculum(question);
   if (!q) return null;

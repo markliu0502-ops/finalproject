@@ -1,6 +1,6 @@
 "use client";
 
-import { offTopicReply } from "@/lib/discussion-progress";
+import { isNonProgressReply, displayDialogueReply } from "@/lib/discussion-progress";
 import Link from "next/link";
 import {
 type FormEvent,
@@ -501,7 +501,7 @@ event.currentTarget.form?.requestSubmit();
 }
 }
 
-const assistantCount = messages.filter((m) => m.role === "assistant" && m.content !== offTopicReply).length;
+const assistantCount = messages.filter((m) => m.role === "assistant" && !isNonProgressReply(m.content)).length;
 const dialogueFinished = Boolean(discussionSessionId && assistantCount >= 4);
 const composerDisabled =
 isLoading || !sessionId || isSending || retryMessage !== null || !!loadError || crisis || dialogueFinished || provisionalSaved;
@@ -557,7 +557,7 @@ return (
 
     {discussionDetails && (
       <p className="mb-3 text-sm font-medium text-[#687A67]">
-        {provisionalSaved ? "4/6 · 잠정 입장 저장 완료" : messages.filter((m) => m.role === "assistant" && m.content !== offTopicReply).length >= 3 ? "4/6 · 반례 만나기" : messages.filter((m) => m.role === "assistant" && m.content !== offTopicReply).length >= 2 ? "3/6 · 근거 찾기" : "2/6 · 개념 분명히 하기"}
+        {provisionalSaved ? "4/6 · 잠정 입장 저장 완료" : messages.filter((m) => m.role === "assistant" && !isNonProgressReply(m.content)).length >= 3 ? "4/6 · 반례 만나기" : messages.filter((m) => m.role === "assistant" && !isNonProgressReply(m.content)).length >= 2 ? "3/6 · 근거 찾기" : "2/6 · 개념 분명히 하기"}
       </p>
     )}
     {discussionDetails?.result?.initial_reason && (
@@ -626,7 +626,7 @@ return (
                       : "rounded-bl-sm bg-[#F0EEE6] text-[#4C554C]"
                   }`}
                 >
-                  {message.content}
+                  {message.role === "assistant" ? displayDialogueReply(message.content) : message.content}
                 </p>
                 {retryMessage?.clientMessageId ===
                   message.client_message_id && (

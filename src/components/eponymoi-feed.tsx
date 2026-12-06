@@ -406,7 +406,7 @@ export function EponymoiFeed({
   const initialChoice = feed?.options.find(option => option.id === feed.result?.initial_option_id)?.optionText;
   const recommendedView = curriculum ? firstView(curriculum, initialChoice) : undefined;
   const activeView = curriculum?.views.find(view => view.name === perspective?.referencePerspective) ?? recommendedView;
-  const formatTone = (content: string) => feed?.tone === "calm" || feed?.tone === "serious" ? politeText(content) : content;
+  const formatTone = (content: string) => politeText(content);
   const ownOptionId = feed?.result?.provisional_option_id ?? null;
   const sameChoicePosts = ownOptionId
     ? (feed?.posts.filter((post) => post.optionId === ownOptionId) ?? [])
@@ -979,7 +979,7 @@ export function EponymoiFeed({
               </p>
               {perspective.source === "reference" && <div className="mt-3 text-sm leading-7 text-[#35433A]">{activeView ? <><p className="text-xs font-medium">재구성된 관점 · {activeView.school}</p><p>{formatTone(activeView.description)}</p></> : perspectiveExplanation(perspective.referencePerspective)}</div>}
               <p className="mt-3 text-sm leading-7 text-[#35433A]">
-                {perspective.question}
+                {formatTone(perspective.question)}
               </p>
 
               <div className="mt-6 border-t border-[#DCE3D7] pt-5">

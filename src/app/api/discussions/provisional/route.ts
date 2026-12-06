@@ -1,4 +1,4 @@
-import { offTopicReply } from "@/lib/discussion-progress";
+import { offTopicReply, legacyOffTopicReply, clarificationPrefix } from "@/lib/discussion-progress";
 import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { extractPublicStatementKeywords } from "@/lib/agents/agora-analysis";
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
     if (session.completed_at || session.current_step >= 5) return errorResponse("이미 다음 단계로 이동한 토론입니다.", "DISCUSSION_COMPLETED", 409);
     const { data: chat, error: chatError } = await client.from("chat_sessions").select("id").eq("discussion_session_id", session.id).eq("user_id", user.id).maybeSingle();
     if (chatError || !chat) return errorResponse("대화 기록을 확인해 주세요.", "DISCUSSION_INCOMPLETE", 409);
-    const { count, error: countError } = await client.from("messages").select("id", { count: "exact", head: true }).eq("chat_session_id", chat.id).eq("role", "assistant").neq("content", offTopicReply);
+    const { count, error: countError } = await client.from("messages").select("id", { count: "exact", head: true }).eq("chat_session_id", chat.id).eq("role", "assistant").neq("content", offTopicReply).neq("content", legacyOffTopicReply).not("content", "like", clarificationPrefix + "%");
     if (countError || (count ?? 0) < 4) return errorResponse("반례에 대한 답변까지 마친 뒤 저장해 주세요.", "DISCUSSION_INCOMPLETE", 409);
 
     const [{ data: option, error: optionError }, { data: existing, error: resultError }] =
