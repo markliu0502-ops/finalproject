@@ -779,6 +779,7 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      reset_classroom_experience: { Args: Record<string, never>; Returns: boolean };
       complete_discussion: {
         Args: {
           p_discussion_session_id: string;

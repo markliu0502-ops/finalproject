@@ -1,3 +1,4 @@
+import { offTopicReply } from "@/lib/discussion-progress";
 import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { generateChatReply } from "@/lib/llm/chat";
@@ -151,7 +152,7 @@ export async function POST(request: Request) {
     if (session.discussion_session_id) {
       const [{ data: discussion, error: discussionError }, { count, error: countError }] = await Promise.all([
         client.from("discussion_sessions").select("completed_at, current_step").eq("id", session.discussion_session_id).eq("user_id", user.id).maybeSingle(),
-        client.from("messages").select("id", { count: "exact", head: true }).eq("chat_session_id", sessionId).eq("role", "assistant"),
+        client.from("messages").select("id", { count: "exact", head: true }).eq("chat_session_id", sessionId).eq("role", "assistant").neq("content", offTopicReply),
       ]);
       if (discussionError || countError || !discussion) return errorResponse("토론 단계를 확인하지 못했어요.", "DATABASE_ERROR", 500);
       if (discussion.completed_at || discussion.current_step >= 5) return errorResponse("대화 단계가 끝났어요. 최종 정리 화면에서 이어가 주세요.", "DISCUSSION_COMPLETED", 409);
@@ -409,7 +410,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (session.discussion_session_id) {
+    if (session.discussion_session_id && assistantContent !== offTopicReply) {
       const currentStep = Math.min(4, Math.max(2, (completedQuestions ?? 0) + 2));
       const { error: stepError } = await client.from("discussion_sessions")
         .update({ current_step: currentStep })

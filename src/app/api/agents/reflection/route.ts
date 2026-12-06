@@ -250,15 +250,15 @@ export async function POST(request: Request) {
       },
       initial: {
         choice: initialChoice,
-        reason: result.initial_reason,
+        reason: hasCrisisSignal(result.initial_reason) ? "이전 민감한 답변은 비교에서 제외" : result.initial_reason,
       },
       provisional: {
         choice: provisionalChoice,
-        reason: result.provisional_reason,
+        reason: hasCrisisSignal(result.provisional_reason) ? "이전 민감한 답변은 비교에서 제외" : result.provisional_reason,
       },
       selectedThought,
       reflectionNote,
-      userReplies: (messages ?? []).map((message) => message.content),
+      userReplies: (messages ?? []).map((message) => message.content).filter(content => !hasCrisisSignal(content)),
     });
 
     const { error: updateError } = await client

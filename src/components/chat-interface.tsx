@@ -1,5 +1,6 @@
 "use client";
 
+import { offTopicReply } from "@/lib/discussion-progress";
 import Link from "next/link";
 import {
 type FormEvent,
@@ -103,7 +104,7 @@ useState("");
 const [provisionalReason, setProvisionalReason] = useState("");
 const [publicStatement, setPublicStatement] = useState("");
 const [statisticsConsent, setStatisticsConsent] = useState(false);
-const [publicationConsent, setPublicationConsent] = useState(true);
+const [publicationConsent, setPublicationConsent] = useState(false);
 const [isSavingProvisional, setIsSavingProvisional] = useState(false);
 const [provisionalSaved, setProvisionalSaved] = useState(false);
 const [discussionError, setDiscussionError] = useState<string | null>(null);
@@ -223,7 +224,7 @@ async function loadConversation() {
         setPublicationConsent(
           details.result?.provisional_option_id
             ? details.result.publication_consent
-            : true,
+            : false,
         );
         setProvisionalSaved(Boolean(details.result?.provisional_option_id));
         // One first message per discussion; retries reuse the same ID.
@@ -456,7 +457,7 @@ try {
   }
 
   setProvisionalSaved(true);
-  if (discussionDetails) window.location.assign(`/eponymoi?questionId=${encodeURIComponent(discussionDetails.session.question_id)}`);
+  if (discussionDetails) window.location.assign("/");
 } catch (error) {
   if (error instanceof Error && error.message === crisisSupportText) { setCrisis(true); return; }
   setDiscussionError(
@@ -500,7 +501,7 @@ event.currentTarget.form?.requestSubmit();
 }
 }
 
-const assistantCount = messages.filter((m) => m.role === "assistant").length;
+const assistantCount = messages.filter((m) => m.role === "assistant" && m.content !== offTopicReply).length;
 const dialogueFinished = Boolean(discussionSessionId && assistantCount >= 4);
 const composerDisabled =
 isLoading || !sessionId || isSending || retryMessage !== null || !!loadError || crisis || dialogueFinished || provisionalSaved;
@@ -538,7 +539,7 @@ return (
 </header>
 
   {crisis ? (
-    <CrisisSupportCard />
+    <CrisisSupportCard onResume={() => { setCrisis(false); setDraft(""); setRetryMessage(null); }} />
   ) : (
   <section className="mx-auto flex min-h-[calc(100vh-88px)] max-w-3xl flex-col px-4 pb-6 sm:px-8">
     <div className="mb-5 flex items-center gap-3 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] px-4 py-3">
@@ -556,7 +557,7 @@ return (
 
     {discussionDetails && (
       <p className="mb-3 text-sm font-medium text-[#687A67]">
-        {provisionalSaved ? "4/6 · 잠정 입장 저장 완료" : messages.filter((m) => m.role === "assistant").length >= 3 ? "4/6 · 반례 만나기" : messages.filter((m) => m.role === "assistant").length >= 2 ? "3/6 · 근거 찾기" : "2/6 · 개념 분명히 하기"}
+        {provisionalSaved ? "4/6 · 잠정 입장 저장 완료" : messages.filter((m) => m.role === "assistant" && m.content !== offTopicReply).length >= 3 ? "4/6 · 반례 만나기" : messages.filter((m) => m.role === "assistant" && m.content !== offTopicReply).length >= 2 ? "3/6 · 근거 찾기" : "2/6 · 개념 분명히 하기"}
       </p>
     )}
     {discussionDetails?.result?.initial_reason && (
@@ -609,7 +610,7 @@ return (
               </p>
             </div>
           )}
-          {messages.filter((message) => message.role !== "user" || message.content !== counterargumentRequestText || message.client_message_id === discussionSessionId || retryMessage?.clientMessageId === message.client_message_id).map((message) => (
+          {messages.filter((message) => (!discussionSessionId || message.client_message_id !== discussionSessionId || message.role !== "user" || retryMessage?.clientMessageId === message.client_message_id) && (message.role !== "user" || message.content !== counterargumentRequestText || retryMessage?.clientMessageId === message.client_message_id)).map((message) => (
             <div
               className={`flex items-end gap-3 ${
                 message.role === "user" ? "justify-end" : "justify-start"
@@ -683,7 +684,7 @@ return (
       </p>
     )}
 
-    {dialogueFinished ? <p className="mt-4 rounded-xl bg-[#EAEDE5] p-4 text-sm">4/6 · 반례 검토 완료. 아래 잠정 입장을 저장하면 5단계로 이동해요.</p> : <form
+    {dialogueFinished ? <p className="mt-4 rounded-xl bg-[#EAEDE5] p-4 text-sm">4/6 · 반례 검토 완료. 아래 잠정 입장을 저장하고 다음 날 이어가요.</p> : <form
       className="mt-4 rounded-2xl border border-[#E2DFD4] bg-[#FBFAF6] p-3 shadow-[0_8px_24px_-20px_rgba(39,57,46,0.5)]"
       onSubmit={handleSubmit}
     >
@@ -731,7 +732,7 @@ return (
         <h2 className="text-sm font-medium">내일 광장에 올라갈 내 한 줄</h2>
         <p className="mt-2 text-xs leading-6 text-[#85867E]">
           대화와 잠정 판단 근거를 바탕으로 네 생각을 한 문장으로 직접 적어 줘.
-          공개가 기본 선택이지만, 아래 공개 버튼을 직접 눌러야 공개가 예약됩니다. 익명 통계 참여는 별도 선택입니다. 개념·근거·반례를 차례로 살펴본 뒤 저장할 수 있습니다.
+          기본은 비공개이며, 공개에 동의하고 저장해야 내일 공개됩니다. 익명 통계 참여는 별도 선택입니다. 개념·근거·반례를 차례로 살펴본 뒤 저장할 수 있습니다.
         </p>
         {discussionDetails ? (
           <>
@@ -784,15 +785,15 @@ return (
               </label>
               <label className="flex items-start gap-2 text-xs leading-5 text-[#77796F]">
                 <input
-                  checked={!publicationConsent}
+                  checked={publicationConsent}
                   className="mt-1 accent-[#35483E]"
                   onChange={(event) => {
-                    setPublicationConsent(!event.target.checked);
+                    setPublicationConsent(event.target.checked);
                     setProvisionalSaved(false);
                   }}
                   type="checkbox"
                 />
-                이 문장을 광장에 공개하지 않기
+                이 문장을 광장에 공개하기
               </label>
             </div>
             <label className="mt-4 block text-xs font-medium" htmlFor="public-statement">
@@ -827,7 +828,7 @@ return (
                 onClick={() => void saveProvisionalAnswer()}
                 type="button"
               >
-                {isSavingProvisional ? "저장하는 중…" : publicationConsent ? "저장하고 5단계로 이동 (내일 공개)" : "비공개 저장 후 5단계로 이동"}
+                {isSavingProvisional ? "저장하는 중…" : publicationConsent ? "잠정 입장 저장 · 내일 공개" : "비공개로 잠정 입장 저장"}
               </button>
               {provisionalSaved && discussionDetails && (
                 <Link className="rounded-full border border-[#657A67] px-4 py-2 text-xs font-medium" href={`/eponymoi?questionId=${encodeURIComponent(discussionDetails.session.question_id)}`}>

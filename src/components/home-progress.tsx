@@ -305,7 +305,7 @@ export function HomeProgress() {
         <div className="mt-4 rounded-xl border border-[#E6E2D6] bg-[#FBFAF6] p-4 text-sm">
           진행 중인 토론 {progress.pendingCount ?? 0}개
           <Link className="mt-2 block underline" href={`/chat?discussionSessionId=${encodeURIComponent(progress.latestPending.id)}`}>
-            {progress.latestPending.current_step >= 4 ? "5~6단계 · 토론 마무리하기" : "진행 중인 토론 이어하기"}
+            {progress.latestPending.current_step >= 4 ? "잠정 입장 저장 완료 · 다음 날 이어하기 (또는 참고 관점으로 마무리)" : "진행 중인 토론 이어하기"}
           </Link>
           <Link className="mt-3 block text-xs text-[#80584C] underline" href={`/history/${encodeURIComponent(progress.latestPending.id)}#reset-discussion`}>
             이 토론 초기화

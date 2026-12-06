@@ -100,7 +100,7 @@ export function YesterdayEponymoiShortcut() {
         aria-label={
           data?.question
             ? `어제 질문: ${data.question.notificationText} 에포니모이에서 다른 사람들 답 보기`
-            : "어제 사람들 답 보기"
+            : "어제 토론 마무리하기"
         }
         className="group flex min-h-24 items-center justify-between rounded-2xl bg-[#35483E] px-5 py-4 text-[#F7F5EF] shadow-[0_12px_30px_-20px_rgba(39,57,46,0.65)] transition hover:-translate-y-0.5 hover:bg-[#2C3D33] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#35483E]"
         href={href}
@@ -110,7 +110,7 @@ export function YesterdayEponymoiShortcut() {
             어제의 사유
           </span>
           <span className="mt-2 block text-sm font-medium">
-            어제 사람들 답 보기
+            어제 토론 마무리하기
           </span>
           {data?.question ? (
             <span className="mt-2 block text-xs leading-5 text-[#DFE4DA]">

@@ -33,6 +33,7 @@ export async function GET() {
       return errorResponse("로그인 상태를 확인하지 못했습니다.", "AUTH_ERROR", 503);
     }
 
+    if (!user && process.env.CLASSROOM_MODE === "true") return Response.json({question:null,isAuthenticated:false,destination:"/eponymoi"});
     const serviceDate = user
       ? await getServiceDate(userClient, user.id)
       : getSeoulDate();

@@ -1,3 +1,4 @@
+import { hasCrisisSignal } from "@/lib/llm/safety";
 import { fallbackPerspective } from "@/lib/discussion-perspective";
 import { getServiceDate } from "@/lib/service-date";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
@@ -264,9 +265,9 @@ export async function POST(request: Request) {
       },
       user: {
         initialChoice,
-        initialReason: result.initial_reason,
+        initialReason: hasCrisisSignal(result.initial_reason) ? "이전 민감한 답변은 비교에서 제외" : result.initial_reason,
         provisionalChoice,
-        provisionalReason: result.provisional_reason,
+        provisionalReason: hasCrisisSignal(result.provisional_reason) ? "이전 민감한 답변은 비교에서 제외" : result.provisional_reason,
       },
       preferences: storedPreferences
         ? toConversationPreferences(storedPreferences)

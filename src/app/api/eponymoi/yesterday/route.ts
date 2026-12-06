@@ -158,7 +158,7 @@ export async function GET(request: Request) {
         ? client
             .from("discussion_results")
             .select(
-              "id, initial_option_id, initial_reason, provisional_option_id, provisional_reason, final_option_id, final_statement, perspective_question, reflection_note, reflection_draft, comparison_commonality, comparison_difference, related_perspectives",
+              "id, initial_option_id, initial_reason, provisional_option_id, provisional_reason, final_option_id, final_statement, perspective_question, publication_consent, public_statement, reflection_note, reflection_draft, comparison_commonality, comparison_difference, related_perspectives",
             )
             .eq("discussion_session_id", session.id)
             .maybeSingle()
@@ -320,6 +320,7 @@ export async function GET(request: Request) {
       {
         question,
         sameDay,
+        classroom: process.env.CLASSROOM_MODE === "true",
         options: (options ?? []).map((option) => ({
           id: option.id,
           optionText: option.option_text,

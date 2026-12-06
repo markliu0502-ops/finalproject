@@ -1,3 +1,4 @@
+import { classroomStartDate } from "@/lib/classroom";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 
@@ -22,6 +23,11 @@ export function addCalendarDays(date: string, days: number) {
 
 export async function getServiceDate(client: UserClient, userId: string) {
   const actualDate = getSeoulDate();
+  if (process.env.CLASSROOM_MODE === "true") {
+    const { data, error } = await client.from("dev_clock_overrides").select("day_offset").eq("user_id", userId).maybeSingle();
+    if (error) throw new Error("체험 날짜 확인 실패");
+    return addCalendarDays(classroomStartDate, Math.max(0, Math.min(3, data?.day_offset ?? 0)));
+  }
   if (process.env.NODE_ENV !== "development") {
     if (process.env.DEMO_MODE !== "true") return actualDate;
     const { data: profile } = await client.from("profiles").select("is_demo")

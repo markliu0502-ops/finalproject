@@ -113,7 +113,7 @@ export async function POST(request: Request) {
       !result.comparison_difference?.trim()
     ) {
       return errorResponse(
-        "Reflection Agent로 생각을 정리한 뒤 최종 생각을 확인해 주세요.",
+        "생각 정리 AI로 생각을 정리한 뒤 최종 생각을 확인해 주세요.",
         "REFLECTION_REQUIRED",
         409,
       );

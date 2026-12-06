@@ -70,6 +70,7 @@ export default function Home() {
             <br className="hidden sm:block" /> 나만의 생각의 풍경을 만듭니다.
           </p>
 
+          {(process.env.CLASSROOM_MODE === "true" || process.env.DEMO_MODE === "true") && <DemoDayControl />}
           <nav aria-label="오늘의 사유" className="mt-8 grid gap-3 sm:grid-cols-2">
             <YesterdayEponymoiShortcut />
 
@@ -110,7 +111,7 @@ export default function Home() {
         </div>
       </section>
 
-      {process.env.DEMO_MODE === "true" && <DemoDayControl />}
+
       <footer className="border-t border-[#E8E5DB]">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 text-xs text-[#8B8B82] sm:px-10 lg:px-16">
           <span>{siteConfig.name}</span>
