@@ -1,3 +1,4 @@
+import { fallbackPerspective } from "@/lib/discussion-perspective";
 import { connection } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { addCalendarDays, getSeoulDate, getServiceDate } from "@/lib/service-date";
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
     const { data: question, error: questionError } = requestedQuestionId
       ? await questionQuery
           .eq("id", requestedQuestionId)
-          .lt("publication_date", serviceDate)
+          .lte("publication_date", serviceDate)
           .maybeSingle()
       : await questionQuery.eq("publication_date", yesterday).maybeSingle();
 
@@ -70,7 +71,8 @@ export async function GET(request: Request) {
       );
     }
 
-    if (process.env.NODE_ENV !== "development" && serviceDate === getSeoulDate()) {
+    const sameDay = question.publication_date === serviceDate;
+    if (!sameDay && process.env.NODE_ENV !== "development" && serviceDate === getSeoulDate()) {
       const serviceClient = createServiceRoleSupabaseClient();
       const { error: aggregationError } = await serviceClient.rpc(
         "aggregate_daily_statistics",
@@ -129,7 +131,7 @@ export async function GET(request: Request) {
     }
 
     const { data: statistics, error: statisticsError } =
-      statisticsRun?.distribution_public
+      !sameDay && statisticsRun?.distribution_public
         ? await client
             .from("daily_statistics")
             .select("option_id, response_count, response_percentage")
@@ -220,7 +222,7 @@ export async function GET(request: Request) {
           publicPostQuery().neq("option_id", ownResults.data.provisional_option_id),
         ]
       : [publicPostQuery()];
-    const postResults = await Promise.all(postQueries);
+    const postResults = sameDay ? [] : await Promise.all(postQueries);
     const postsError = postResults.find((result) => result.error)?.error;
     if (postsError) {
       console.error("Could not load public Eponymoi opinions:", postsError.message);
@@ -272,9 +274,9 @@ export async function GET(request: Request) {
         perspective:
           question.philosophical_perspectives[0] ??
           question.philosophical_concepts[0] ??
-          null,
+          fallbackPerspective,
       };
-    } else if (perspectiveSelection.data?.selected_post_id) {
+    } else if (!sameDay && perspectiveSelection.data?.selected_post_id) {
       const { data: selectedPost, error: selectedPostError } = await client
         .from("eponymoi_posts")
         .select(
@@ -317,6 +319,7 @@ export async function GET(request: Request) {
     return Response.json(
       {
         question,
+        sameDay,
         options: (options ?? []).map((option) => ({
           id: option.id,
           optionText: option.option_text,
@@ -337,9 +340,9 @@ export async function GET(request: Request) {
         result: ownResults?.data ?? null,
         posts: visiblePosts,
         statistics: {
-          respondentCount: statisticsRun?.respondent_count ?? null,
-          distributionAvailable: Boolean(statisticsRun?.distribution_public),
-          aggregatedAt: statisticsRun?.aggregated_at ?? null,
+          respondentCount: sameDay ? null : statisticsRun?.respondent_count ?? null,
+          distributionAvailable: !sameDay && Boolean(statisticsRun?.distribution_public),
+          aggregatedAt: sameDay ? null : statisticsRun?.aggregated_at ?? null,
           options: (options ?? []).map((option) => {
             const statistic = statisticByOption.get(option.id);
             return {

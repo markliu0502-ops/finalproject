@@ -1,3 +1,4 @@
+import { fallbackPerspective } from "@/lib/discussion-perspective";
 import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import {
@@ -210,22 +211,11 @@ export async function POST(request: Request) {
     if (!initialChoice || !provisionalChoice) {
       return errorResponse("비교할 선택지를 찾을 수 없습니다.", "OPTION_NOT_FOUND", 409);
     }
-    if (
-      selection.selection_mode === "reference" &&
-      !question.philosophical_perspectives.length &&
-      !question.philosophical_concepts.length
-    ) {
-      return errorResponse(
-        "검토된 참고 관점이 등록되지 않았습니다.",
-        "REFERENCE_UNAVAILABLE",
-        409,
-      );
-    }
 
     const referencePerspective =
       question.philosophical_perspectives[0] ??
       question.philosophical_concepts[0] ??
-      "검토된 철학적 관점";
+      fallbackPerspective;
     let selectedThought: ReflectionInput["selectedThought"];
     if (selectedPost) {
       if (!selectedChoice) {

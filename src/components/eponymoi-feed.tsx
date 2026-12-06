@@ -18,6 +18,7 @@ type EponymoiPost = {
 };
 
 type FeedData = {
+  sameDay?: boolean;
   question: {
     title: string;
     scenario: string;
@@ -351,6 +352,7 @@ export function EponymoiFeed({
           );
           setFinalStatement(
             payload.result?.final_statement ??
+              payload.result?.reflection_draft ??
               payload.result?.reflection_note ??
               payload.result?.provisional_reason ??
               "",
@@ -358,7 +360,7 @@ export function EponymoiFeed({
           setReflectionNote(payload.result?.reflection_note ?? "");
           setSelectedPostId(payload.perspectiveSelection?.selectedPostId ?? null);
           setPerspective(
-            payload.result?.perspective_question
+            payload.result?.perspective_question && payload.perspectiveSelection
               ? {
                   question: payload.result.perspective_question,
                   source: payload.perspectiveSelection?.mode ?? "reference",
@@ -476,6 +478,7 @@ export function EponymoiFeed({
             ? {
                 ...current.result,
                 perspective_question: payload.question ?? null,
+                reflection_note: null, reflection_draft: null, comparison_commonality: null, comparison_difference: null, related_perspectives: [],
               }
             : current.result,
         };
@@ -523,7 +526,7 @@ export function EponymoiFeed({
       }
 
       setReflectionNote(note);
-      setFinalStatement((current) => current.trim() || note);
+      setFinalStatement(payload.finalThought.slice(0, 1000));
       setFeed((current) =>
         current
           ? {
@@ -572,6 +575,7 @@ export function EponymoiFeed({
     }
 
     setError(null);
+    if (hasCrisisSignal(finalStatement)) { setCrisis(true); return; }
     setIsSavingFinal(true);
     try {
       const response = await fetch("/api/discussions/final", {
@@ -622,9 +626,11 @@ export function EponymoiFeed({
           : current,
       );
       setCompleted(true);
+      requestAnimationFrame(() => document.getElementById("discussion-complete")?.scrollIntoView({ behavior: "smooth" }));
       setFreshlyCompleted(Boolean(payload.brickAdded));
       setPerspective(null);
     } catch (saveError) {
+      if (saveError instanceof Error && saveError.message === crisisSupportText) { setCrisis(true); return; }
       setError(
         saveError instanceof TypeError
           ? "네트워크 연결을 확인하고 다시 시도해 주세요."
@@ -679,7 +685,8 @@ export function EponymoiFeed({
         </div>
       )}
 
-      {feed?.question ? (
+      {feed?.sameDay && <p className="mt-5 rounded-xl bg-[#F1EEE4] p-4 text-sm">오늘은 참고 관점으로 토론을 마칠 수 있어요. 실제 사용자 의견과 익명 통계는 내일 공개됩니다.</p>}
+      {feed?.question && !feed.sameDay ? (
         <section
           aria-label="선택지별 익명 통계"
           className="mt-5 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5 sm:p-6"
@@ -865,8 +872,7 @@ export function EponymoiFeed({
             )
           ) : (
             <p className="rounded-2xl border border-dashed border-[#D8D5C9] bg-[#FBFAF6] p-5 text-sm leading-6 text-[#77796F]">
-              전날 공개된 실제 사용자 의견이 아직 없습니다. 가상의 의견 대신 검토된
-              철학적 관점으로 살펴볼 수 있어요.
+              {feed.sameDay ? "5/6 · 다른 관점 만나기. 실제 사용자 의견은 내일 공개되므로 오늘은 참고 관점으로 비교해요." : "공개된 실제 사용자 의견이 아직 없어요. 참고 관점으로 살펴볼 수 있어요."}
             </p>
           )}
 
@@ -882,7 +888,7 @@ export function EponymoiFeed({
                   ? "참고 관점을 살펴보는 중…"
                   : feed.posts.length
                     ? "의견 선택 없이 참고 관점으로 넘어가기"
-                    : "검토된 관점으로 살펴보기"}
+                    : "5단계 · 참고 관점으로 비교하기"}
               </button>
             </div>
           ) : null}
@@ -909,7 +915,7 @@ export function EponymoiFeed({
             <section className="rounded-2xl border border-[#DCE3D7] bg-[#F1F4ED] p-5 sm:p-6">
               <p className="text-xs font-medium text-[#687A67]">
                 {perspective.source === "reference"
-                  ? `참고용 철학 관점${perspective.referencePerspective ? ` · ${perspective.referencePerspective}` : ""} · 실제 사용자의 의견이 아닙니다`
+                  ? `참고 관점${perspective.referencePerspective ? ` · ${perspective.referencePerspective}` : ""} · 실제 사용자의 의견이 아닙니다`
                   : "실제 사용자의 공개 의견과 비교"}
               </p>
               <p className="mt-3 text-sm leading-7 text-[#35433A]">
@@ -919,7 +925,7 @@ export function EponymoiFeed({
               <div className="mt-6 border-t border-[#DCE3D7] pt-5">
                 <h2 className="text-sm font-medium">6/6 · 다시 정리하기</h2>
                 <p className="mt-2 text-xs leading-5 text-[#77796F]">
-                  다른 사람의 생각과 내 처음 이유를 함께 살펴봐요. 생각이 바뀌지
+                  다른 관점과 내 처음 이유를 함께 살펴봐요. 생각이 바뀌지
                   않았다면 그 이유를 적어도 괜찮아요.
                 </p>
                 <div className="mt-4">
@@ -929,7 +935,7 @@ export function EponymoiFeed({
                   className="mt-5 block text-xs font-medium"
                   htmlFor="reflection-note"
                 >
-                  다른 사람의 생각을 접한 뒤 새롭게 고려한 부분
+                  다른 관점을 접한 뒤 새롭게 고려한 부분
                 </label>
                 <p className="mt-1 text-xs leading-5 text-[#77796F]">
                   생각이 달라지지 않았다면, 지금 입장을 유지하는 이유를 적어 주세요.
@@ -1021,13 +1027,13 @@ export function EponymoiFeed({
                       ) : null}
                       <button
                         className="mt-4 min-h-11 rounded-full bg-[#35483E] px-5 text-sm text-white hover:bg-[#2C3D33] disabled:opacity-50"
-                        disabled={isSavingFinal || !reflectionIsCurrent}
+                        disabled={isSavingFinal || isComparing || isGeneratingReflection || !reflectionIsCurrent || !finalStatement.trim()}
                         onClick={() => void saveFinalThought()}
                         type="button"
                       >
                         {isSavingFinal
                           ? "비석을 새기는 중…"
-                          : "최종 생각 확인하고 비석 새기기"}
+                          : "6단계 완료 · 토론 종료 및 비석 새기기"}
                       </button>
                     </div>
                   </>
@@ -1037,7 +1043,7 @@ export function EponymoiFeed({
           ) : null}
 
           {completed && feed.result?.final_statement ? (
-            <section className="space-y-5 rounded-2xl border border-[#DCE3D7] bg-[#F1F4ED] p-5 sm:p-6">
+            <section id="discussion-complete" className="space-y-5 rounded-2xl border border-[#DCE3D7] bg-[#F1F4ED] p-5 sm:p-6">
               {freshlyCompleted ? (
                 <div
                   aria-live="polite"
@@ -1066,7 +1072,7 @@ export function EponymoiFeed({
               <FinalReflectionSummary feed={feed} />
               <section className="rounded-2xl bg-white/75 p-4">
                 <h3 className="text-xs font-medium text-[#687A67]">
-                  다른 사람의 생각을 접한 뒤 새롭게 고려한 부분
+                  다른 관점을 접한 뒤 새롭게 고려한 부분
                 </h3>
                 <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[#77796F]">
                   {feed.result.reflection_note}
@@ -1139,9 +1145,9 @@ export function EponymoiFeed({
 
       <Link
         className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#35483E] px-6 py-3 text-sm font-medium text-[#F7F5EF] transition hover:bg-[#2C3D33] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#35483E] sm:w-auto"
-        href="/questions/today"
+        href={completed ? "/" : "/questions/today"}
       >
-        오늘의 질문 보기 <span aria-hidden="true">→</span>
+        {completed ? "홈에서 사유의 탑 보기" : "오늘의 질문 보기"} <span aria-hidden="true">→</span>
       </Link>
     </>
   );

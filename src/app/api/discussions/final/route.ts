@@ -1,3 +1,4 @@
+import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { SupabaseConfigurationError } from "@/lib/supabase/server";
 
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
     }
 
     const statement = payload.statement.trim();
+    if (hasCrisisSignal(statement)) return errorResponse(crisisSupportText, "CRISIS_SUPPORT", 422);
     if (!statement) {
       return errorResponse("최종 생각을 한 문장으로 적어 주세요.", "EMPTY_STATEMENT", 400);
     }

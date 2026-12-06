@@ -33,7 +33,7 @@ code?: string;
 
 type DiscussionDetails = {
 serviceDate: string;
-session: { id: string; question_id: string; current_step: number };
+session: { id: string; question_id: string; current_step: number; completed_at: string | null };
 question: {
 scenario: string;
 question_text: string;
@@ -203,7 +203,7 @@ async function loadConversation() {
           return;
         }
         setDiscussionDetails(details);
-        if (details.result?.provisional_option_id && details.question.publication_date < details.serviceDate) {
+        if (details.result?.provisional_option_id || details.session.completed_at) {
           window.location.replace(`/eponymoi?questionId=${encodeURIComponent(details.session.question_id)}`);
           return;
         }
@@ -309,7 +309,7 @@ bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
 }, [messages, isSending]);
 
 async function sendMessage(content: string, clientMessageId: string) {
-if (!sessionId || isSending || crisis) {
+if (!sessionId || isSending || crisis || (dialogueFinished && !retryMessage)) {
 return;
 }
 
@@ -430,7 +430,7 @@ try {
 }
 
 async function saveProvisionalAnswer() {
-if (crisis || !discussionSessionId || !selectedProvisionalOptionId || isSavingProvisional) {
+if (crisis || !discussionSessionId || !selectedProvisionalOptionId || isSavingProvisional || !dialogueFinished || isSending || retryMessage) {
 return;
 }
 
@@ -456,6 +456,7 @@ try {
   }
 
   setProvisionalSaved(true);
+  if (discussionDetails) window.location.assign(`/eponymoi?questionId=${encodeURIComponent(discussionDetails.session.question_id)}`);
 } catch (error) {
   if (error instanceof Error && error.message === crisisSupportText) { setCrisis(true); return; }
   setDiscussionError(
@@ -499,8 +500,10 @@ event.currentTarget.form?.requestSubmit();
 }
 }
 
+const assistantCount = messages.filter((m) => m.role === "assistant").length;
+const dialogueFinished = Boolean(discussionSessionId && assistantCount >= 4);
 const composerDisabled =
-isLoading || !sessionId || isSending || retryMessage !== null || !!loadError || crisis;
+isLoading || !sessionId || isSending || retryMessage !== null || !!loadError || crisis || dialogueFinished || provisionalSaved;
 
 return (
 <main className="min-h-screen bg-[#F7F5EF] text-[#28352D]">
@@ -680,18 +683,7 @@ return (
       </p>
     )}
 
-    {!loadError && discussionSessionId && (
-      <button
-        className="mt-3 self-start rounded-full border border-[#D7D5CA] px-4 py-2 text-xs font-medium text-[#687A67] transition hover:bg-[#EFEEE5] disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={isLoading || isSending || !sessionId}
-        onClick={() => void requestCounterargument()}
-        type="button"
-      >
-        다른 상황에서도 내 판단 살펴보기
-      </button>
-    )}
-
-    <form
+    {dialogueFinished ? <p className="mt-4 rounded-xl bg-[#EAEDE5] p-4 text-sm">4/6 · 반례 검토 완료. 아래 잠정 입장을 저장하면 5단계로 이동해요.</p> : <form
       className="mt-4 rounded-2xl border border-[#E2DFD4] bg-[#FBFAF6] p-3 shadow-[0_8px_24px_-20px_rgba(39,57,46,0.5)]"
       onSubmit={handleSubmit}
     >
@@ -732,7 +724,7 @@ return (
           <span aria-hidden="true">↑</span>
         </button>
       </div>
-    </form>
+    </form>}
 
     {!loadError && discussionSessionId && (
       <section className="mt-4 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5">
@@ -831,22 +823,21 @@ return (
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 className="min-h-10 rounded-full bg-[#35483E] px-4 text-xs font-medium text-[#F7F5EF] transition hover:bg-[#2C3D33] disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={isSavingProvisional || !provisionalReason.trim() || (publicationConsent && !publicStatement.trim()) || (!discussionDetails.result?.provisional_option_id && messages.filter((m) => m.role === "assistant").length < 3)}
+                disabled={isSavingProvisional || !provisionalReason.trim() || (publicationConsent && !publicStatement.trim()) || !dialogueFinished || isSending || retryMessage !== null}
                 onClick={() => void saveProvisionalAnswer()}
                 type="button"
               >
-                {isSavingProvisional ? "저장하는 중…" : publicationConsent ? "저장하고 내일 공개하기" : "비공개로 저장하기"}
+                {isSavingProvisional ? "저장하는 중…" : publicationConsent ? "저장하고 5단계로 이동 (내일 공개)" : "비공개 저장 후 5단계로 이동"}
               </button>
               {provisionalSaved && discussionDetails && (
-                <Link className="rounded-full border border-[#657A67] px-4 py-2 text-xs font-medium" href={discussionDetails.question.publication_date < discussionDetails.serviceDate ? `/eponymoi?questionId=${encodeURIComponent(discussionDetails.session.question_id)}` : "/"}>
-                  {discussionDetails.question.publication_date < discussionDetails.serviceDate ? "5단계 · 다른 관점 보기" : "오늘 저장 완료 · 내일 이어하기"}
+                <Link className="rounded-full border border-[#657A67] px-4 py-2 text-xs font-medium" href={`/eponymoi?questionId=${encodeURIComponent(discussionDetails.session.question_id)}`}>
+                  5단계 · 다른 관점 보기
                 </Link>
               )}
               {provisionalSaved && (
                 <div className="text-xs leading-6 text-[#687A67]" role="status">
                   <p>
-                    오늘 너의 생각을 기록했어. 내일은 같은 질문에 다른 사람들이 어떤
-                    이유로 답했는지 함께 살펴보자.
+                    잠정 입장을 기록했어. 이제 다른 관점과 비교해 보자.
                   </p>
                   <p className="mt-1">
                     {publicationConsent

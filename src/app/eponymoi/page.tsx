@@ -39,10 +39,10 @@ export default function EponymoiPage({ searchParams }: PageProps) {
           EPONYMoi · YESTERDAY&apos;S VOICES
         </p>
         <h1 className="mt-4 text-4xl font-medium tracking-[-0.05em] sm:text-5xl">
-          어제 사람들의 생각
+          다른 관점과 최종 생각
         </h1>
         <p className="mt-5 max-w-xl text-sm leading-7 text-[#77796F] sm:text-base">
-          같은 질문을 마주한 사람들이 어떤 이유로 답을 골랐는지 살펴보고,
+          공개된 의견 또는 참고 관점을 살펴보고,
           나와 다른 관점을 만나보세요.
         </p>
 

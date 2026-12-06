@@ -22,7 +22,7 @@ type QuestionPayload = {
     publication_date: string;
   };
   options: QuestionOption[];
-  session: { id: string; current_step: number; created_at: string } | null;
+  session: { id: string; current_step: number; created_at: string; completed_at: string | null } | null;
   result: { initial_option_id: string | null; initial_reason: string | null } | null;
 };
 
@@ -189,6 +189,12 @@ export function DailyQuestionExperience() {
               필요합니다.
             </p>
           </div>
+        ) : data?.session?.completed_at ? (
+          <section className="mt-8 rounded-2xl border border-[#DCE3D7] bg-[#F1F4ED] p-6">
+            <h2 className="text-lg font-medium">오늘의 토론을 완료했어요!</h2>
+            <p className="mt-2 text-sm">6단계를 모두 마쳤어요. 비석과 최종 생각을 확인해 보세요.</p>
+            <Link className="mt-4 inline-block underline" href={`/history/${encodeURIComponent(data.session.id)}`}>완료 기록 확인</Link>
+          </section>
         ) : data ? (
           <>
             <article className="mt-9 rounded-[1.75rem] bg-[#35483E] p-7 text-[#F7F5EF] shadow-[0_24px_60px_-36px_rgba(39,57,46,0.65)] sm:p-10">

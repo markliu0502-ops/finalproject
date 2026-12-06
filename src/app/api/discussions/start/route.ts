@@ -97,6 +97,12 @@ export async function POST(request: Request) {
       );
     }
 
+    const { data: completed, error: completedError } = await client.from("discussion_sessions")
+      .select("id").eq("user_id", user.id).eq("question_id", question.id)
+      .not("completed_at", "is", null).limit(1).maybeSingle();
+    if (completedError) return Response.json({ error: "완료 기록을 확인하지 못했습니다." }, { status: 500 });
+    if (completed) return Response.json({ error: "오늘의 토론은 이미 완료했어요. 기록에서 확인하거나 초기화해 주세요." }, { status: 409 });
+
     let { data: session, error: sessionError } = await client
       .from("discussion_sessions")
       .select("id")

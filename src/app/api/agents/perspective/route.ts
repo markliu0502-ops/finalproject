@@ -1,3 +1,5 @@
+import { fallbackPerspective } from "@/lib/discussion-perspective";
+import { getServiceDate } from "@/lib/service-date";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { generatePerspectiveQuestion } from "@/lib/agents/perspective";
 import { ChatProviderError } from "@/lib/llm/types";
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
     const { client, user } = authentication.value;
     const { data: session, error: sessionError } = await client
       .from("discussion_sessions")
-      .select("id, question_id")
+      .select("id, question_id, completed_at")
       .eq("id", payload.discussionSessionId)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -77,6 +79,7 @@ export async function POST(request: Request) {
       );
     }
 
+    if (session.completed_at) return Response.json({ error: "이미 완료한 토론입니다." }, { status: 409 });
     const { data: result, error: resultError } = await client
       .from("discussion_results")
       .select(
@@ -108,7 +111,7 @@ export async function POST(request: Request) {
     const { data: question, error: questionError } = await client
       .from("daily_questions")
       .select(
-        "scenario, question_text, philosophical_concepts, philosophical_perspectives, reference_materials",
+        "scenario, question_text, publication_date, philosophical_concepts, philosophical_perspectives, reference_materials",
       )
       .eq("id", session.question_id)
       .single();
@@ -125,6 +128,7 @@ export async function POST(request: Request) {
         }
       | null = null;
     if (mode === "community") {
+      if (!question || question.publication_date >= await getServiceDate(client, user.id)) return Response.json({ error: "실제 공개 의견은 다음 날부터 볼 수 있어요." }, { status: 409 });
       if (!selectedPostId) {
         return Response.json(
           { error: "선택한 의견을 확인해 주세요.", code: "INVALID_REQUEST" },
@@ -174,19 +178,11 @@ export async function POST(request: Request) {
         );
       }
       post = data;
-    } else if (
-      !question?.philosophical_perspectives.length &&
-      !question?.philosophical_concepts.length
-    ) {
-      return Response.json(
-        { error: "검토된 참고 관점이 등록되지 않았습니다.", code: "REFERENCE_UNAVAILABLE" },
-        { status: 409 },
-      );
     }
     const referencePerspective =
       question?.philosophical_perspectives[0] ??
       question?.philosophical_concepts[0] ??
-      null;
+      fallbackPerspective;
 
     const optionIds = [
       result.initial_option_id,
@@ -300,7 +296,7 @@ export async function POST(request: Request) {
 
     const { error: perspectiveQuestionError } = await client
       .from("discussion_results")
-      .update({ perspective_question: perspective.question })
+      .update({ perspective_question: perspective.question, reflection_note: null, reflection_draft: null, comparison_commonality: null, comparison_difference: null, related_perspectives: [] })
       .eq("id", result.id)
       .eq("user_id", user.id);
 

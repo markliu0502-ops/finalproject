@@ -20,12 +20,14 @@ export function generateChatReply(
   turns: ChatTurn[],
   context?: ReflectionContext,
   personalization?: string,
+  completedQuestions?: number,
 ) {
   if (turns.some((turn) => turn.role === "user" && hasCrisisSignal(turn.content)) ||
       (context && hasCrisisSignal(context.judgmentReason))) {
     throw new ChatProviderError(crisisSupportText, "CRISIS_SUPPORT", 422);
   }
-  const userTurns = turns.filter((turn) => turn.role === "user").length;
+  const userTurns = completedQuestions === undefined ? turns.filter((turn) => turn.role === "user").length : completedQuestions + 1;
+  if (context && userTurns >= 4) return Promise.resolve("반례까지 함께 살펴봤어. 이제 처음 생각과 달라진 점이나 그대로 유지할 이유를 아래 잠정 입장에 정리해 줘. 다음 단계에서 다른 관점과 비교하자.");
   const stageInstruction = !context ? null : userTurns <= 1
     ? "2단계 개념 명료화: 사용자가 이미 쓴 판단 이유를 인정하고, 그 안의 핵심 개념 한 가지를 정의하도록 질문해."
     : userTurns === 2

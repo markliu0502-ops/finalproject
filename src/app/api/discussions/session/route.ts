@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     const { client, user } = authentication.value;
     const { data: session, error: sessionError } = await client
       .from("discussion_sessions")
-      .select("id, question_id, current_step")
+      .select("id, question_id, current_step, completed_at")
       .eq("id", discussionSessionId)
       .eq("user_id", user.id)
       .maybeSingle();

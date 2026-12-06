@@ -43,10 +43,9 @@ export async function GET() {
           .order("display_order", { ascending: true }),
         client
           .from("discussion_sessions")
-          .select("id, current_step, created_at")
+          .select("id, current_step, created_at, completed_at")
           .eq("user_id", user.id)
           .eq("question_id", question.id)
-          .is("completed_at", null)
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle(),

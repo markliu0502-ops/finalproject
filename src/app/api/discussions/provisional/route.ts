@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     const { client, user } = authentication.value;
     const { data: session, error: sessionError } = await client
       .from("discussion_sessions")
-      .select("id, question_id")
+      .select("id, question_id, current_step, completed_at")
       .eq("id", payload.discussionSessionId)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -105,6 +105,12 @@ export async function POST(request: Request) {
     if (!session) {
       return errorResponse("토론을 찾을 수 없습니다.", "SESSION_NOT_FOUND", 404);
     }
+
+    if (session.completed_at || session.current_step >= 5) return errorResponse("이미 다음 단계로 이동한 토론입니다.", "DISCUSSION_COMPLETED", 409);
+    const { data: chat, error: chatError } = await client.from("chat_sessions").select("id").eq("discussion_session_id", session.id).eq("user_id", user.id).maybeSingle();
+    if (chatError || !chat) return errorResponse("대화 기록을 확인해 주세요.", "DISCUSSION_INCOMPLETE", 409);
+    const { count, error: countError } = await client.from("messages").select("id", { count: "exact", head: true }).eq("chat_session_id", chat.id).eq("role", "assistant");
+    if (countError || (count ?? 0) < 4) return errorResponse("반례에 대한 답변까지 마친 뒤 저장해 주세요.", "DISCUSSION_INCOMPLETE", 409);
 
     const [{ data: option, error: optionError }, { data: existing, error: resultError }] =
       await Promise.all([
