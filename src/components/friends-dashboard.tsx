@@ -342,7 +342,7 @@ export function FriendsDashboard() {
             />
           </label>
           <label className="grid gap-1.5 text-xs text-[#687A67]">
-            캐릭터 색
+            벽돌 색
             <select
               className="min-h-11 rounded-xl border border-[#DAD8CC] bg-white px-3 text-sm text-[#35483E] outline-none focus:border-[#71816C]"
               onChange={(event) => setAvatarStyle(event.target.value as AvatarStyle)}

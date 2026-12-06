@@ -1,4 +1,3 @@
-import { AiCompanion } from "@/components/ai-companion";
 
 type AvatarStyle = "sage" | "olive" | "clay" | "sky";
 
@@ -27,7 +26,7 @@ export function SocialAvatar({
       aria-hidden="true"
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${avatarBackgrounds[avatarStyle]} ${sizes[size]}`}
     >
-      <AiCompanion />
+      <span className="h-1/2 w-2/3 rounded-md border border-[#BDAE94] bg-[#E9DDC9]" />
     </span>
   );
 }

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
-import { addCalendarDays, getServiceDate } from "@/lib/service-date";
+import { addCalendarDays, getSeoulDate, getServiceDate } from "@/lib/service-date";
 import {
   createServiceRoleSupabaseClient,
   SupabaseConfigurationError,
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     const { data: question, error: questionError } = requestedQuestionId
       ? await questionQuery
           .eq("id", requestedQuestionId)
-          .eq("publication_date", yesterday)
+          .lt("publication_date", serviceDate)
           .maybeSingle()
       : await questionQuery.eq("publication_date", yesterday).maybeSingle();
 
@@ -70,7 +70,7 @@ export async function GET(request: Request) {
       );
     }
 
-    if (process.env.NODE_ENV !== "development") {
+    if (process.env.NODE_ENV !== "development" && serviceDate === getSeoulDate()) {
       const serviceClient = createServiceRoleSupabaseClient();
       const { error: aggregationError } = await serviceClient.rpc(
         "aggregate_daily_statistics",

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { CrisisSupportCard } from "@/components/crisis-support-card";
+import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -43,6 +45,7 @@ export function DailyQuestionExperience() {
   const [data, setData] = useState<QuestionPayload | null>(null);
   const [selectedOptionId, setSelectedOptionId] = useState("");
   const [reason, setReason] = useState("");
+  const [crisis, setCrisis] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +92,7 @@ export function DailyQuestionExperience() {
   }, []);
 
   async function startDiscussion() {
+    if (hasCrisisSignal(reason)) { setCrisis(true); return; }
     if (!selectedOptionId) {
       setError("마음에 가까운 선택지를 먼저 골라 주세요.");
       return;
@@ -125,6 +129,7 @@ export function DailyQuestionExperience() {
         `/chat?discussionSessionId=${encodeURIComponent(payload.discussionSessionId)}`,
       );
     } catch (saveError) {
+      if (saveError instanceof Error && saveError.message === crisisSupportText) { setCrisis(true); return; }
       setError(
         saveError instanceof TypeError
           ? "네트워크 연결을 확인하고 같은 답변을 다시 저장해 주세요."
@@ -136,6 +141,7 @@ export function DailyQuestionExperience() {
     }
   }
 
+  if (crisis) return <CrisisSupportCard />;
   return (
     <main className="min-h-screen bg-[#F7F5EF] text-[#28352D]">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6 sm:px-10">
@@ -154,7 +160,7 @@ export function DailyQuestionExperience() {
 
       <section className="mx-auto max-w-3xl px-6 pb-20 pt-10 sm:px-10 sm:pt-16">
         <p className="text-xs font-medium tracking-[0.2em] text-[#798675]">
-          STEP 01 · YOUR FIRST THOUGHT
+          1/6 · 입장 정하기
         </p>
         <h1 className="mt-4 text-4xl font-medium tracking-[-0.05em] sm:text-5xl">
           오늘의 상황

@@ -13,6 +13,8 @@ type TowerBrick = {
 };
 
 type UserProgress = {
+  pendingCount?: number;
+  latestPending?: { id: string; current_step: number } | null;
   brickCount: number;
   completedDiscussionCount: number;
   bricks: TowerBrick[];
@@ -299,6 +301,14 @@ export function HomeProgress() {
 
 </details>
 
+      {progress?.latestPending && (
+        <div className="mt-4 rounded-xl border border-[#E6E2D6] bg-[#FBFAF6] p-4 text-sm">
+          진행 중인 토론 {progress.pendingCount ?? 0}개
+          <Link className="mt-2 block underline" href={`/chat?discussionSessionId=${encodeURIComponent(progress.latestPending.id)}`}>
+            {progress.latestPending.current_step >= 4 ? "잠정 입장 확인 · 다음 날 이어하기" : "진행 중인 토론 이어하기"}
+          </Link>
+        </div>
+      )}
       {selectedBrick ? (
         <section
           aria-live="polite"

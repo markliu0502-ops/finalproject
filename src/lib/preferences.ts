@@ -1,7 +1,7 @@
 import type { Database } from "@/types/database";
 
 export const ageGroups = [
-  { value: "under_18", label: "18세 미만" },
+  { value: "under_18", label: "14~17세" },
   { value: "18_24", label: "18–24세" },
   { value: "25_34", label: "25–34세" },
   { value: "35_44", label: "35–44세" },

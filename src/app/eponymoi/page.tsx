@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { DemoDayControl } from "@/components/demo-day-control";
 import { EponymoiFeed } from "@/components/eponymoi-feed";
 
 type PageProps = {
@@ -71,6 +72,7 @@ export default function EponymoiPage({ searchParams }: PageProps) {
           <EponymoiFeedContent searchParams={searchParams} />
         </Suspense>
       </section>
+      {process.env.DEMO_MODE === "true" && <DemoDayControl />}
     </main>
   );
 }

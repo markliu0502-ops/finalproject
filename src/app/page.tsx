@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
-import { AiCompanion } from "@/components/ai-companion";
 import { AuthNavigation } from "@/components/auth-navigation";
+import { DemoDayControl } from "@/components/demo-day-control";
 import { HomeProgress } from "@/components/home-progress";
 import { YesterdayEponymoiShortcut } from "@/components/yesterday-eponymoi-shortcut";
 
@@ -82,7 +82,7 @@ export default function Home() {
                   오늘의 질문
                 </span>
                 <span className="mt-2 block text-sm font-medium text-[#35483E]">
-                  오늘 질문 시작하기
+                  오늘 질문 시작 또는 이어하기
                 </span>
               </span>
               <span
@@ -106,15 +106,11 @@ export default function Home() {
           <div className="relative z-10 w-full">
             <HomeProgress />
           </div>
-          <div className="relative z-20 flex items-end gap-2 self-end pr-4 sm:pr-8">
-            <div className="mb-2 rounded-2xl rounded-br-sm border border-[#E6E2D6] bg-[#FBFAF6] px-3 py-2 text-[11px] text-[#656A60] shadow-sm">
-              오늘은 어떤 생각을 쌓아볼까요?
-            </div>
-            <AiCompanion className="companion-idle size-[76px] shrink-0 sm:size-[92px]" />
-          </div>
+
         </div>
       </section>
 
+      {process.env.DEMO_MODE === "true" && <DemoDayControl />}
       <footer className="border-t border-[#E8E5DB]">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 text-xs text-[#8B8B82] sm:px-10 lg:px-16">
           <span>{siteConfig.name}</span>

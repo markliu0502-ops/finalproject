@@ -11,7 +11,7 @@ type AuthMode = "sign_in" | "sign_up";
 export function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [mode, setMode] = useState<AuthMode>("sign_up");
+  const [mode, setMode] = useState<AuthMode>("sign_in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -136,6 +136,7 @@ export function AuthForm() {
 
   return (
     <form className="mt-7 space-y-4" onSubmit={submit}>
+      {isSigningUp && <p className="text-xs text-[#77796F]">이 서비스는 만 14세 이상을 대상으로 합니다.</p>}
       <label className="block text-sm font-medium" htmlFor="auth-email">
         이메일
         <input

@@ -466,7 +466,7 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
       </section>
 
       <section className="rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5 sm:p-6">
-        <h2 className="text-sm font-medium">검토한 다른 관점</h2>
+        <h2 className="text-sm font-medium">5단계 · 검토한 다른 관점</h2>
         {selection?.thought?.mode === "community" ? (
           <div className="mt-4 rounded-xl bg-white p-4">
             <p className="text-xs font-medium text-[#687A67]">
@@ -518,7 +518,8 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
       </section>
 
       <section className="rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5 sm:p-6">
-        <h2 className="text-sm font-medium">AI 대화 기록</h2>
+        <h2 className="text-sm font-medium">2~4단계 · AI 대화 기록</h2>
+        <p className="mt-2 text-xs text-[#77796F]">개념, 근거, 반례를 탐색한 대화 원문입니다. 이전 기록은 개별 단계가 별도로 저장되지 않았을 수 있어요.</p>
         {messages.length ? (
           <ol className="mt-4 space-y-3">
             {messages.map((message, index) => (
@@ -569,7 +570,7 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
       <section className="rounded-2xl border border-[#E9D3CA] bg-[#FBF4F1] p-5">
         <h2 className="text-sm font-medium text-[#80584C]">토론 기록 삭제</h2>
         <p className="mt-2 text-xs leading-5 text-[#8B6B61]">
-          이 토론과 AI 대화, 비석, 에포니모이 의견, 아고라 게시물과 반응을 함께 삭제합니다.
+          이 토론과 AI 대화, 벽돌, 에포니모이 의견, 광장 게시물과 반응을 함께 삭제합니다.
           삭제한 기록은 복구할 수 없습니다.
         </p>
         {confirmDelete ? (

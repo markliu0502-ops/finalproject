@@ -262,7 +262,7 @@ export async function POST(request: Request) {
     } catch (error) {
       if (error instanceof ChatProviderError) {
         return errorResponse(
-          "다른 상황에서 생각을 살펴보지 못했습니다.",
+          error.code === "CRISIS_SUPPORT" ? error.message : "다른 상황에서 생각을 살펴보지 못했습니다.",
           error.code,
           error.status,
         );
@@ -311,7 +311,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if (error instanceof ChatProviderError) {
-      return errorResponse("다른 상황에서 생각을 살펴보지 못했습니다.", error.code, error.status);
+      return errorResponse(error.code === "CRISIS_SUPPORT" ? error.message : "다른 상황에서 생각을 살펴보지 못했습니다.", error.code, error.status);
     }
     if (error instanceof SupabaseConfigurationError) {
       return errorResponse("Supabase 설정을 확인해 주세요.", "SUPABASE_NOT_CONFIGURED", 503);

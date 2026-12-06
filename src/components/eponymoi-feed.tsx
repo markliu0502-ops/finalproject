@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AiCompanion } from "@/components/ai-companion";
+import { CrisisSupportCard } from "@/components/crisis-support-card";
+import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { Tombstone } from "@/components/tombstone";
 
 type EponymoiPost = {
@@ -302,6 +303,7 @@ export function EponymoiFeed({
 }) {
   const router = useRouter();
   const [feed, setFeed] = useState<FeedData | null>(null);
+  const [crisis, setCrisis] = useState(false);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isComparing, setIsComparing] = useState(false);
@@ -349,7 +351,7 @@ export function EponymoiFeed({
           );
           setFinalStatement(
             payload.result?.final_statement ??
-              payload.result?.reflection_draft ??
+              payload.result?.reflection_note ??
               payload.result?.provisional_reason ??
               "",
           );
@@ -479,6 +481,7 @@ export function EponymoiFeed({
         };
       });
     } catch (compareError) {
+      if (compareError instanceof Error && compareError.message === crisisSupportText) { setCrisis(true); return; }
       setError(
         compareError instanceof TypeError
           ? "네트워크 연결을 확인하고 다시 시도해 주세요."
@@ -497,6 +500,7 @@ export function EponymoiFeed({
     }
 
     const note = reflectionNote.trim();
+    if (hasCrisisSignal(note)) { setCrisis(true); return; }
     if (!note) {
       setError("새롭게 고려한 점이나 기존 생각을 유지한 이유를 적어 주세요.");
       return;
@@ -519,7 +523,7 @@ export function EponymoiFeed({
       }
 
       setReflectionNote(note);
-      setFinalStatement(payload.finalThought);
+      setFinalStatement((current) => current.trim() || note);
       setFeed((current) =>
         current
           ? {
@@ -538,6 +542,7 @@ export function EponymoiFeed({
           : current,
       );
     } catch (reflectionError) {
+      if (reflectionError instanceof Error && reflectionError.message === crisisSupportText) { setCrisis(true); return; }
       setError(
         reflectionError instanceof TypeError
           ? "네트워크 연결을 확인하고 다시 시도해 주세요."
@@ -632,6 +637,8 @@ export function EponymoiFeed({
     }
   }
 
+  if (crisis) return <CrisisSupportCard />;
+
   function renderPostIt(post: EponymoiPost) {
     return (
       <OpinionPostIt
@@ -715,7 +722,7 @@ export function EponymoiFeed({
         </section>
       ) : null}
 
-      
+
       {feed?.question?.title === "친구의 새 옷에 어떻게 답할까?" &&
         feed.posts.some((post) =>
           post.publicStatement.startsWith("[시연용 예시]")
@@ -805,7 +812,7 @@ export function EponymoiFeed({
                 <section className="space-y-4">
                   <div>
                     <h2 className="text-sm font-medium text-[#687A67]">
-                      같은 선택, 서로 다른 이유
+                      5/6 · 같은 선택, 서로 다른 이유
                     </h2>
                     <p className="mt-1 text-xs leading-5 text-[#77796F]">
                       선택은 같아도 각자가 공개한 문장과 키워드는 다를 수 있어요.
@@ -845,7 +852,7 @@ export function EponymoiFeed({
               <section className="space-y-4">
                 <div>
                   <h2 className="text-sm font-medium text-[#687A67]">
-                    실제 사용자의 공개 의견
+                    5/6 · 다른 관점 보기
                   </h2>
                   <p className="mt-1 text-xs leading-5 text-[#77796F]">
                     선택지를 고른 뒤 내 생각과 연결해 대화할 수 있어요.
@@ -910,7 +917,7 @@ export function EponymoiFeed({
               </p>
 
               <div className="mt-6 border-t border-[#DCE3D7] pt-5">
-                <h2 className="text-sm font-medium">6단계 · 최종 생각을 정리해요</h2>
+                <h2 className="text-sm font-medium">6/6 · 다시 정리하기</h2>
                 <p className="mt-2 text-xs leading-5 text-[#77796F]">
                   다른 사람의 생각과 내 처음 이유를 함께 살펴봐요. 생각이 바뀌지
                   않았다면 그 이유를 적어도 괜찮아요.
@@ -1037,7 +1044,7 @@ export function EponymoiFeed({
                   className="flex items-center gap-4 rounded-2xl border border-[#DCE3D7] bg-[#FBFAF6] p-4"
                   role="status"
                 >
-                  <AiCompanion className="companion-celebrate size-16 shrink-0" />
+
                   <div>
                     <p className="text-sm font-medium text-[#35483E]">
                       토론을 완성했어요!

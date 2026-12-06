@@ -23,7 +23,10 @@ export function addCalendarDays(date: string, days: number) {
 export async function getServiceDate(client: UserClient, userId: string) {
   const actualDate = getSeoulDate();
   if (process.env.NODE_ENV !== "development") {
-    return actualDate;
+    if (process.env.DEMO_MODE !== "true") return actualDate;
+    const { data: profile } = await client.from("profiles").select("is_demo")
+      .eq("id", userId).maybeSingle();
+    if (!profile?.is_demo) return actualDate;
   }
 
   const { data, error } = await client

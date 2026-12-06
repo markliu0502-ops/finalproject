@@ -1,3 +1,4 @@
+import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { extractPublicStatementKeywords } from "@/lib/agents/agora-analysis";
 import { ChatProviderError } from "@/lib/llm/types";
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
     }
 
     const reason = payload.reason.trim();
+    if (hasCrisisSignal(reason)) return Response.json({ error: crisisSupportText, code: "CRISIS_SUPPORT" }, { status: 422 });
     const publicStatement =
       typeof payload.publicStatement === "string"
         ? payload.publicStatement.trim()
@@ -60,6 +62,7 @@ export async function POST(request: Request) {
     if (reason.length > maximumReasonLength) {
       return errorResponse("이유는 2,000자 이내로 적어 주세요.", "REASON_TOO_LONG", 413);
     }
+    if (hasCrisisSignal(publicStatement)) return Response.json({ error: crisisSupportText, code: "CRISIS_SUPPORT" }, { status: 422 });
     if (payload.publicationConsent && !publicStatement) {
       return errorResponse(
         "공개에 동의하려면 공개할 한 문장을 직접 작성해 주세요.",

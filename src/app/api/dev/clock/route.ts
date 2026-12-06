@@ -20,7 +20,7 @@ function unavailableResponse() {
 
 export async function GET(request: Request) {
   await connection();
-  if (!isLocalDevelopmentRequest(request)) {
+  if (!isLocalDevelopmentRequest(request) && process.env.DEMO_MODE !== "true") {
     return unavailableResponse();
   }
 
@@ -28,6 +28,13 @@ export async function GET(request: Request) {
     const authentication = await requireAuthenticatedUser();
     if (!authentication.ok) {
       return authentication.response;
+    }
+    if (!isLocalDevelopmentRequest(request)) {
+      const { client, user } = authentication.value;
+      const { data: profile } = await client.from("profiles").select("is_demo").eq("id", user.id).maybeSingle();
+      if (!profile?.is_demo) return unavailableResponse();
+      const origin = request.headers.get("origin");
+      if (origin && origin !== new URL(request.url).origin) return unavailableResponse();
     }
 
     const { client, user } = authentication.value;
@@ -64,7 +71,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   await connection();
-  if (!isLocalDevelopmentRequest(request)) {
+  if (!isLocalDevelopmentRequest(request) && process.env.DEMO_MODE !== "true") {
     return unavailableResponse();
   }
 
@@ -72,6 +79,13 @@ export async function POST(request: Request) {
     const authentication = await requireAuthenticatedUser();
     if (!authentication.ok) {
       return authentication.response;
+    }
+    if (!isLocalDevelopmentRequest(request)) {
+      const { client, user } = authentication.value;
+      const { data: profile } = await client.from("profiles").select("is_demo").eq("id", user.id).maybeSingle();
+      if (!profile?.is_demo) return unavailableResponse();
+      const origin = request.headers.get("origin");
+      if (origin && origin !== new URL(request.url).origin) return unavailableResponse();
     }
 
     let payload: unknown;
@@ -88,7 +102,8 @@ export async function POST(request: Request) {
       typeof payload.offsetDays !== "number" ||
       !Number.isInteger(payload.offsetDays) ||
       payload.offsetDays < minimumOffset ||
-      payload.offsetDays > maximumOffset
+      payload.offsetDays > maximumOffset ||
+      (!isLocalDevelopmentRequest(request) && ![0, 1].includes(payload.offsetDays))
     ) {
       return errorResponse(
         `날짜 이동은 ${minimumOffset}일에서 ${maximumOffset}일 사이의 정수여야 합니다.`,

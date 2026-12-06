@@ -88,7 +88,7 @@ export function UserPreferencesForm() {
         }
         if (active) {
           setPreferences(payload.preferences);
-          setSaved(payload.saved);
+          setSaved(false);
         }
       } catch (loadError) {
         if (active) {
@@ -294,6 +294,7 @@ export function UserPreferencesForm() {
                           key={interest.value}
                         >
                           <input
+                            aria-label={interest.label}
                             checked={checked}
                             className="sr-only"
                             onChange={(event) => {

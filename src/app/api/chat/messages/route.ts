@@ -1,3 +1,4 @@
+import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { generateChatReply } from "@/lib/llm/chat";
 import { ChatProviderError } from "@/lib/llm/types";
@@ -119,6 +120,7 @@ export async function POST(request: Request) {
     }
 
     const content = message.trim();
+    if (hasCrisisSignal(content)) return Response.json({ error: crisisSupportText, code: "CRISIS_SUPPORT" }, { status: 422 });
     if (!content) {
       return errorResponse("메시지를 입력해 주세요.", "EMPTY_MESSAGE", 400);
     }
@@ -351,7 +353,7 @@ export async function POST(request: Request) {
     } catch (error) {
       if (error instanceof ChatProviderError) {
         return errorResponse(
-          "AI 응답을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.",
+          error.code === "CRISIS_SUPPORT" ? crisisSupportText : "AI 응답을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.",
           error.code,
           error.status,
         );
@@ -393,6 +395,17 @@ export async function POST(request: Request) {
         "DATABASE_ERROR",
         500,
       );
+    }
+
+    if (session.discussion_session_id) {
+      const currentStep = Math.min(4, Math.max(2, turns.filter((turn) => turn.role === "user").length + 1));
+      const { error: stepError } = await client.from("discussion_sessions")
+        .update({ current_step: currentStep })
+        .eq("id", session.discussion_session_id)
+        .eq("user_id", user.id)
+        .lt("current_step", currentStep)
+        .is("completed_at", null);
+      if (stepError) console.error("Could not update dialogue stage:", stepError.code);
     }
 
     return Response.json(

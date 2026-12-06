@@ -8,7 +8,8 @@ useEffect,
 useRef,
 useState,
 } from "react";
-import { AiCompanion } from "@/components/ai-companion";
+import { CrisisSupportCard } from "@/components/crisis-support-card";
+import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 
 type Message = {
 id: string;
@@ -31,6 +32,8 @@ code?: string;
 };
 
 type DiscussionDetails = {
+serviceDate: string;
+session: { id: string; question_id: string; current_step: number };
 question: {
 scenario: string;
 question_text: string;
@@ -83,7 +86,7 @@ payload = (await response.json()) as ApiError;
 } catch {
 payload = {};
 }
-return messageForError(payload.code, payload.error);
+return payload.code === "CRISIS_SUPPORT" ? crisisSupportText : messageForError(payload.code, payload.error);
 }
 
 export function ChatInterface() {
@@ -102,14 +105,13 @@ const [publicStatement, setPublicStatement] = useState("");
 const [statisticsConsent, setStatisticsConsent] = useState(false);
 const [publicationConsent, setPublicationConsent] = useState(true);
 const [isSavingProvisional, setIsSavingProvisional] = useState(false);
-const [isGeneratingStatement, setIsGeneratingStatement] = useState(false);
 const [provisionalSaved, setProvisionalSaved] = useState(false);
 const [discussionError, setDiscussionError] = useState<string | null>(null);
-const [statementError, setStatementError] = useState<string | null>(null);
 const [messages, setMessages] = useState<Message[]>([]);
 const [draft, setDraft] = useState("");
 const [isLoading, setIsLoading] = useState(true);
 const [isSending, setIsSending] = useState(false);
+const [crisis, setCrisis] = useState(false);
 const [loadError, setLoadError] = useState<string | null>(null);
 const [sendError, setSendError] = useState<string | null>(null);
 const [retryMessage, setRetryMessage] = useState<RetryMessage | null>(null);
@@ -201,6 +203,14 @@ async function loadConversation() {
           return;
         }
         setDiscussionDetails(details);
+        if (details.result?.provisional_option_id && details.question.publication_date < details.serviceDate) {
+          window.location.replace(`/eponymoi?questionId=${encodeURIComponent(details.session.question_id)}`);
+          return;
+        }
+        if (hasCrisisSignal(details.result?.initial_reason ?? "")) {
+          setCrisis(true);
+          return;
+        }
         setSelectedProvisionalOptionId(
           details.result?.provisional_option_id ??
             details.result?.initial_option_id ??
@@ -250,7 +260,8 @@ async function loadConversation() {
             if (active) setMessages([opening.userMessage, opening.assistantMessage]);
           } catch (error) {
             if (active) {
-              setRetryMessage({ clientMessageId: openingId, content: initialReason });
+              if (error instanceof Error && error.message === crisisSupportText) { setCrisis(true); return; }
+  setRetryMessage({ clientMessageId: openingId, content: initialReason });
               setSendError(error instanceof Error ? error.message : "첫 AI 질문을 받지 못했어요.");
             }
           } finally {
@@ -298,10 +309,11 @@ bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
 }, [messages, isSending]);
 
 async function sendMessage(content: string, clientMessageId: string) {
-if (!sessionId || isSending) {
+if (!sessionId || isSending || crisis) {
 return;
 }
 
+if (hasCrisisSignal(content)) { setCrisis(true); return; }
 setSendError(null);
 setIsSending(true);
 
@@ -348,6 +360,7 @@ try {
   setRetryMessage(null);
   setDraft("");
 } catch (error) {
+  if (error instanceof Error && error.message === crisisSupportText) { setCrisis(true); setRetryMessage(null); return; }
   setRetryMessage({ clientMessageId, content });
   setSendError(
     error instanceof TypeError
@@ -363,7 +376,7 @@ try {
 }
 
 async function requestCounterargument(retryId?: string) {
-if (!discussionSessionId || isSending) {
+if (!discussionSessionId || isSending || crisis) {
 return;
 }
 
@@ -398,6 +411,7 @@ try {
   setRetryMessage(null);
   setCounterargumentRequestId(null);
 } catch (error) {
+  if (error instanceof Error && error.message === crisisSupportText) { setCrisis(true); setRetryMessage(null); return; }
   setRetryMessage({
     clientMessageId,
     content: counterargumentRequestText,
@@ -416,10 +430,11 @@ try {
 }
 
 async function saveProvisionalAnswer() {
-if (!discussionSessionId || !selectedProvisionalOptionId || isSavingProvisional) {
+if (crisis || !discussionSessionId || !selectedProvisionalOptionId || isSavingProvisional) {
 return;
 }
 
+if (hasCrisisSignal(provisionalReason) || hasCrisisSignal(publicStatement)) { setCrisis(true); return; }
 setDiscussionError(null);
 setIsSavingProvisional(true);
 try {
@@ -442,6 +457,7 @@ try {
 
   setProvisionalSaved(true);
 } catch (error) {
+  if (error instanceof Error && error.message === crisisSupportText) { setCrisis(true); return; }
   setDiscussionError(
     error instanceof TypeError
       ? "네트워크 연결을 확인하고 다시 저장해 주세요."
@@ -451,50 +467,6 @@ try {
   );
 } finally {
   setIsSavingProvisional(false);
-}
-
-}
-
-async function generatePublicStatement() {
-if (
-!discussionSessionId ||
-!selectedProvisionalOptionId ||
-!provisionalReason.trim() ||
-isGeneratingStatement
-) {
-setStatementError("잠정 선택과 판단 근거를 먼저 입력해 주세요.");
-return;
-}
-
-setStatementError(null);
-setIsGeneratingStatement(true);
-try {
-  const response = await fetch("/api/agents/public-statement", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      discussionSessionId,
-      optionId: selectedProvisionalOptionId,
-      reason: provisionalReason,
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(await getApiError(response));
-  }
-
-  const payload = (await response.json()) as { statement: string };
-  setPublicStatement(payload.statement);
-  setProvisionalSaved(false);
-} catch (error) {
-  setStatementError(
-    error instanceof TypeError
-      ? "네트워크 연결을 확인하고 다시 시도해 주세요."
-      : error instanceof Error
-        ? error.message
-        : "공개 문장 초안을 만들지 못했습니다.",
-  );
-} finally {
-  setIsGeneratingStatement(false);
 }
 
 }
@@ -528,7 +500,7 @@ event.currentTarget.form?.requestSubmit();
 }
 
 const composerDisabled =
-isLoading || !sessionId || isSending || retryMessage !== null || !!loadError;
+isLoading || !sessionId || isSending || retryMessage !== null || !!loadError || crisis;
 
 return (
 <main className="min-h-screen bg-[#F7F5EF] text-[#28352D]">
@@ -554,9 +526,12 @@ return (
 </nav>
 </header>
 
+  {crisis ? (
+    <CrisisSupportCard />
+  ) : (
   <section className="mx-auto flex min-h-[calc(100vh-88px)] max-w-3xl flex-col px-4 pb-6 sm:px-8">
     <div className="mb-5 flex items-center gap-3 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] px-4 py-3">
-      <AiCompanion className="companion-idle size-12 shrink-0" />
+
       <div>
         <h1 className="text-sm font-medium">생각을 함께 들여다볼게요</h1>
         <p className="mt-1 text-xs text-[#85867E]">
@@ -568,6 +543,11 @@ return (
       </span>
     </div>
 
+    {discussionDetails && (
+      <p className="mb-3 text-sm font-medium text-[#687A67]">
+        {provisionalSaved ? "4/6 · 잠정 입장 저장 완료" : messages.filter((m) => m.role === "assistant").length >= 3 ? "4/6 · 반례 만나기" : messages.filter((m) => m.role === "assistant").length >= 2 ? "3/6 · 근거 찾기" : "2/6 · 개념 분명히 하기"}
+      </p>
+    )}
     {discussionDetails?.result?.initial_reason && (
       <section className="mb-4 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-4 text-sm">
         <h2 className="font-medium">오늘의 질문과 나의 첫 생각</h2>
@@ -611,23 +591,21 @@ return (
         <>
           {messages.length === 0 && (
             <div className="flex items-start gap-3">
-              <AiCompanion className="mt-1 size-9 shrink-0" />
+
               <p className="max-w-[85%] rounded-2xl rounded-tl-sm bg-[#F0EEE6] px-4 py-3 text-sm leading-7 text-[#4C554C]">
                 천천히 생각해도 괜찮아요. 지금 마음에 가장 먼저 떠오르는
                 생각은 무엇인가요?
               </p>
             </div>
           )}
-          {messages.map((message) => (
+          {messages.filter((message) => message.role !== "user" || message.content !== counterargumentRequestText || message.client_message_id === discussionSessionId || retryMessage?.clientMessageId === message.client_message_id).map((message) => (
             <div
               className={`flex items-end gap-3 ${
                 message.role === "user" ? "justify-end" : "justify-start"
               }`}
               key={message.id}
             >
-              {message.role === "assistant" && (
-                <AiCompanion className="mb-1 size-9 shrink-0" />
-              )}
+
               <div className="max-w-[85%]">
                 <p
                   className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 ${
@@ -675,7 +653,7 @@ return (
               className="flex items-end gap-3"
               role="status"
             >
-              <AiCompanion className="mb-1 size-9 shrink-0" />
+
               <div className="flex items-center gap-1 rounded-2xl rounded-bl-sm bg-[#F0EEE6] px-5 py-4">
                 <span className="size-1.5 animate-bounce rounded-full bg-[#788B78]" />
                 <span className="size-1.5 animate-bounce rounded-full bg-[#788B78] [animation-delay:120ms]" />
@@ -733,7 +711,7 @@ return (
       />
       <div className="flex items-center justify-between border-t border-[#EEECE4] px-2 pt-2">
         <span className="text-[11px] text-[#A2A197]">
-          Enter 전송 · Shift + Enter 줄 바꿈 · {draft.length}/2,000
+          Enter 전송 · Shift + Enter 줄 바꿈 · {draft.trim().length}/2,000
         </span>
         <button
           className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#35483E] px-4 text-sm font-medium text-[#F7F5EF] transition hover:bg-[#2C3D33] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#35483E] disabled:cursor-not-allowed disabled:opacity-40"
@@ -752,8 +730,8 @@ return (
       <section className="mt-4 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5">
         <h2 className="text-sm font-medium">내일 광장에 올라갈 내 한 줄</h2>
         <p className="mt-2 text-xs leading-6 text-[#85867E]">
-          대화와 잠정 판단 근거를 바탕으로 AI가 한 문장 초안을 만들어요.
-          공개가 기본 선택이지만, 아래 공개 버튼을 직접 눌러야 공개가 예약됩니다. 익명 통계 참여는 별도 선택입니다.
+          대화와 잠정 판단 근거를 바탕으로 네 생각을 한 문장으로 직접 적어 줘.
+          공개가 기본 선택이지만, 아래 공개 버튼을 직접 눌러야 공개가 예약됩니다. 익명 통계 참여는 별도 선택입니다. 개념·근거·반례를 차례로 살펴본 뒤 저장할 수 있습니다.
         </p>
         {discussionDetails ? (
           <>
@@ -818,7 +796,7 @@ return (
               </label>
             </div>
             <label className="mt-4 block text-xs font-medium" htmlFor="public-statement">
-              한 줄 초안 · 직접 수정할 수 있어요
+              내가 직접 쓴 한 줄
             </label>
             <textarea
               className="mt-2 min-h-20 w-full resize-y rounded-xl border border-[#E4E1D7] bg-white px-3 py-2 text-sm leading-6 outline-none focus:border-[#899984]"
@@ -828,25 +806,12 @@ return (
                 setPublicStatement(event.target.value);
                 setProvisionalSaved(false);
               }}
-              placeholder="AI 초안을 받아 직접 다듬거나, 처음부터 작성해 주세요."
+              placeholder="내 생각을 한 문장으로 직접 작성해 줘."
               value={publicStatement}
             />
-            <button
-              className="mt-3 min-h-10 rounded-full border border-[#D7D5CA] px-4 text-xs font-medium text-[#687A67] transition hover:bg-[#F0EEE6] disabled:opacity-50"
-              disabled={isGeneratingStatement}
-              onClick={() => void generatePublicStatement()}
-              type="button"
-            >
-              {isGeneratingStatement ? "대화에서 핵심을 찾는 중…" : "AI 초안 받기"}
-            </button>
-            {statementError ? (
-              <p className="mt-2 text-xs text-[#9A5E4E]" role="alert">
-                {statementError}
-              </p>
-            ) : null}
             <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-[#77796F]">
               <span>
-                이 초안은 아직 나만 볼 수 있어요. 공개에 동의하면 다른 사람에게
+                이 문장은 저장하기 전까지 나만 볼 수 있어요. 공개에 동의하면 다른 사람에게
                 표시될 문장을 아래에서 미리 확인할 수 있습니다.
               </span>
             </label>
@@ -858,12 +823,17 @@ return (
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 className="min-h-10 rounded-full bg-[#35483E] px-4 text-xs font-medium text-[#F7F5EF] transition hover:bg-[#2C3D33] disabled:cursor-not-allowed disabled:opacity-50"
-                disabled={isSavingProvisional || !provisionalReason.trim() || (publicationConsent && !publicStatement.trim())}
+                disabled={isSavingProvisional || !provisionalReason.trim() || (publicationConsent && !publicStatement.trim()) || (!discussionDetails.result?.provisional_option_id && messages.filter((m) => m.role === "assistant").length < 3)}
                 onClick={() => void saveProvisionalAnswer()}
                 type="button"
               >
                 {isSavingProvisional ? "저장하는 중…" : publicationConsent ? "저장하고 내일 공개하기" : "비공개로 저장하기"}
               </button>
+              {provisionalSaved && discussionDetails && (
+                <Link className="rounded-full border border-[#657A67] px-4 py-2 text-xs font-medium" href={discussionDetails.question.publication_date < discussionDetails.serviceDate ? `/eponymoi?questionId=${encodeURIComponent(discussionDetails.session.question_id)}` : "/"}>
+                  {discussionDetails.question.publication_date < discussionDetails.serviceDate ? "5단계 · 다른 관점 보기" : "오늘 저장 완료 · 내일 이어하기"}
+                </Link>
+              )}
               {provisionalSaved && (
                 <div className="text-xs leading-6 text-[#687A67]" role="status">
                   <p>
@@ -892,6 +862,7 @@ return (
       </section>
     )}
   </section>
+  )}
 </main>
 
 );

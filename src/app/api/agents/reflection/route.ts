@@ -1,3 +1,4 @@
+import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import {
   generateReflection,
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
     }
 
     const reflectionNote = payload.reflectionNote.trim();
+    if (hasCrisisSignal(reflectionNote)) return Response.json({ error: crisisSupportText, code: "CRISIS_SUPPORT" }, { status: 422 });
     if (!reflectionNote) {
       return errorResponse(
         "새롭게 고려한 점이나 기존 생각을 유지한 이유를 적어 주세요.",
@@ -293,7 +295,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if (error instanceof ChatProviderError) {
-      return errorResponse("최종 생각을 정리하지 못했습니다.", error.code, error.status);
+      return errorResponse(error.code === "CRISIS_SUPPORT" ? error.message : "최종 생각을 정리하지 못했습니다.", error.code, error.status);
     }
     if (error instanceof SupabaseConfigurationError) {
       return errorResponse("Supabase 설정을 확인해 주세요.", "SUPABASE_NOT_CONFIGURED", 503);

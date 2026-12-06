@@ -1,3 +1,4 @@
+import { hasCrisisSignal, crisisSupportText } from "@/lib/llm/safety";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { getServiceDate } from "@/lib/service-date";
 import { SupabaseConfigurationError } from "@/lib/supabase/server";
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
     }
 
     const reason = payload.reason.trim();
+    if (hasCrisisSignal(reason)) return Response.json({ error: crisisSupportText, code: "CRISIS_SUPPORT" }, { status: 422 });
     if (!reason) {
       return Response.json(
         { error: "이 선택을 한 이유를 한 문장으로 적어 주세요.", code: "EMPTY_REASON" },
@@ -147,6 +149,14 @@ export async function POST(request: Request) {
           { status: 500 },
         );
       }
+    }
+
+    const { data: existingResult, error: existingError } = await client.from("discussion_results")
+      .select("id, initial_option_id, initial_reason")
+      .eq("discussion_session_id", session.id).maybeSingle();
+    if (existingError) return Response.json({ error: "기존 답변을 확인하지 못했습니다.", code: "DATABASE_ERROR" }, { status: 500 });
+    if (existingResult?.initial_option_id && existingResult.initial_reason) {
+      return Response.json({ discussionSessionId: session.id, resultId: existingResult.id });
     }
 
     const savedResult = await client

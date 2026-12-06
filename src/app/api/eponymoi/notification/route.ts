@@ -28,7 +28,7 @@ export async function GET() {
       error: authError,
     } = await userClient.auth.getUser();
 
-    if (isMissingSession(authError)) {
+    if (user && isMissingSession(authError)) {
       console.error("Could not verify Eponymoi notification viewer:", authError?.message);
       return errorResponse("로그인 상태를 확인하지 못했습니다.", "AUTH_ERROR", 503);
     }

@@ -47,6 +47,10 @@ export async function GET() {
       return errorResponse("사유의 탑 기록을 불러오지 못했습니다.", "DATABASE_ERROR", 500);
     }
 
+    const { data: pending, error: pendingError } = await client.from("discussion_sessions")
+      .select("id, current_step").eq("user_id", user.id).is("completed_at", null)
+      .order("created_at", { ascending: false });
+    if (pendingError) return errorResponse("진행 중 토론을 불러오지 못했습니다.", "DATABASE_ERROR", 500);
     const sessions = completedSessions ?? [];
     const bricks = storedBricks ?? [];
     const sessionIds = sessions.map((session) => session.id);
@@ -130,6 +134,8 @@ export async function GET() {
     return Response.json(
       {
         hasCompletedOnboarding: profile.has_completed_onboarding,
+        pendingCount: pending?.length ?? 0,
+        latestPending: pending?.[0] ?? null,
         brickCount: towerBricks.length,
         completedDiscussionCount: sessions.length,
         bricks: towerBricks,

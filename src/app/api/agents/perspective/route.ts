@@ -315,6 +315,9 @@ export async function POST(request: Request) {
       );
     }
 
+    const { error: stepError } = await client.from("discussion_sessions").update({ current_step: 5 })
+      .eq("id", session.id).eq("user_id", user.id).lt("current_step", 5).is("completed_at", null);
+    if (stepError) console.error("Could not update perspective stage:", stepError.code);
     return Response.json(
       {
         selectedPostId: selection.data.selected_post_id,
@@ -331,7 +334,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ChatProviderError) {
       return Response.json(
-        { error: "두 생각을 비교하는 질문을 만들지 못했습니다.", code: error.code },
+        { error: error.code === "CRISIS_SUPPORT" ? error.message : "두 생각을 비교하는 질문을 만들지 못했습니다.", code: error.code },
         { status: error.status },
       );
     }

@@ -49,6 +49,10 @@ export function YesterdayEponymoiShortcut() {
         const response = await fetch("/api/eponymoi/notification", {
           cache: "no-store",
         });
+        if (response.status === 401) {
+          if (active) setData({ question: null, isAuthenticated: false, destination: "/eponymoi" });
+          return;
+        }
         const payload: unknown = await response.json().catch(() => null);
         if (!response.ok) {
           const message =

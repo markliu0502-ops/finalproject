@@ -1,3 +1,4 @@
+import { getServiceDate } from "@/lib/service-date";
 import { connection } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/chat/auth";
 import { SupabaseConfigurationError } from "@/lib/supabase/server";
@@ -85,7 +86,7 @@ export async function GET(request: Request) {
     }
 
     return Response.json(
-      { session, question, options, result },
+      { session, question, options, result, serviceDate: await getServiceDate(client, user.id) },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
