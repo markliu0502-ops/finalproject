@@ -513,13 +513,21 @@ return (
 필로소테라피
 </span>
 </Link>
-<nav className="flex items-center gap-4">
+<nav className="flex flex-wrap items-center justify-end gap-3">
 <Link
          className="text-sm text-[#687A67] hover:text-[#35483E]"
          href="/settings/preferences"
        >
 대화 설정
 </Link>
+{discussionSessionId && discussionDetails && !isLoading && !isSending && !isSavingProvisional && (
+  <Link
+    className="text-sm text-[#80584C] underline"
+    href={`/history/${encodeURIComponent(discussionSessionId)}#reset-discussion`}
+  >
+    토론 초기화
+  </Link>
+)}
 <Link className="text-sm text-[#74776E] hover:text-[#35483E]" href="/">
 나가기
 </Link>

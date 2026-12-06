@@ -307,6 +307,9 @@ export function HomeProgress() {
           <Link className="mt-2 block underline" href={`/chat?discussionSessionId=${encodeURIComponent(progress.latestPending.id)}`}>
             {progress.latestPending.current_step >= 4 ? "잠정 입장 확인 · 다음 날 이어하기" : "진행 중인 토론 이어하기"}
           </Link>
+          <Link className="mt-3 block text-xs text-[#80584C] underline" href={`/history/${encodeURIComponent(progress.latestPending.id)}#reset-discussion`}>
+            이 토론 초기화
+          </Link>
         </div>
       )}
       {selectedBrick ? (

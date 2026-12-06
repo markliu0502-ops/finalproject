@@ -361,6 +361,15 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
         <p className="mt-2 text-sm leading-6 text-[#77796F]">
           해당 토론, 대화, 비석과 공개된 의견이 함께 삭제되었습니다.
         </p>
+        <p className="mt-2 text-sm leading-6 text-[#77796F]">
+          홈에서 오늘의 질문을 다시 시작할 수 있어요.
+        </p>
+        <Link
+          className="mt-5 mr-3 inline-flex min-h-11 items-center rounded-full bg-[#35483E] px-5 text-sm text-white"
+          href="/"
+        >
+          홈에서 다시 시작
+        </Link>
         <Link
           className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#35483E] px-5 text-sm text-white"
           href="/history"
@@ -412,12 +421,17 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
       </section>
 
       {!isComplete ? (
+        <div className="flex flex-wrap items-center gap-3">
         <Link
           className="inline-flex min-h-11 items-center rounded-full bg-[#35483E] px-5 text-sm text-white"
           href={`/chat?discussionSessionId=${encodeURIComponent(discussion.id)}`}
         >
           이 토론 이어하기
         </Link>
+        <a className="text-sm text-[#80584C] underline" href="#reset-discussion">
+          토론 초기화 안내
+        </a>
+        </div>
       ) : null}
 
       <section className="rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5 sm:p-6">
@@ -567,8 +581,8 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
         />
       ) : null}
 
-      <section className="rounded-2xl border border-[#E9D3CA] bg-[#FBF4F1] p-5">
-        <h2 className="text-sm font-medium text-[#80584C]">토론 기록 삭제</h2>
+      <section id="reset-discussion" className="scroll-mt-6 rounded-2xl border border-[#E9D3CA] bg-[#FBF4F1] p-5">
+        <h2 className="text-sm font-medium text-[#80584C]">{isComplete ? "토론 기록 삭제" : "토론 초기화"}</h2>
         <p className="mt-2 text-xs leading-5 text-[#8B6B61]">
           이 토론과 AI 대화, 벽돌, 에포니모이 의견, 광장 게시물과 반응을 함께 삭제합니다.
           삭제한 기록은 복구할 수 없습니다.
@@ -576,7 +590,7 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
         {confirmDelete ? (
           <div className="mt-4 rounded-xl bg-white p-4">
             <p className="text-sm leading-6 text-[#80584C]">
-              이 토론 기록과 공개 의견을 정말 삭제할까요?
+              {isComplete ? "이 토론 기록과 공개 의견을 정말 삭제할까요?" : "이 토론의 기록과 공개 의견을 삭제하고 처음부터 시작할까요?"}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -585,7 +599,7 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
                 onClick={() => void deleteDiscussion()}
                 type="button"
               >
-                {isDeleting ? "삭제 중…" : "기록 삭제"}
+                {isDeleting ? "삭제 중…" : isComplete ? "기록 삭제" : "초기화 확인"}
               </button>
               <button
                 className="min-h-10 rounded-full border border-[#D7C2B9] px-4 text-xs text-[#80584C]"
@@ -603,7 +617,7 @@ export function DiscussionHistoryDetail({ sessionId }: { sessionId: string }) {
             onClick={() => setConfirmDelete(true)}
             type="button"
           >
-            이 토론 기록 삭제하기
+            {isComplete ? "이 토론 기록 삭제하기" : "이 토론 초기화하기"}
           </button>
         )}
         {error ? (
