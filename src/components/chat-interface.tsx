@@ -91,10 +91,8 @@ const [sessionId, setSessionId] = useState<string | null>(null);
 const [discussionSessionId, setDiscussionSessionId] = useState<string | null>(
 null,
 );
-const [counterargumentRequestId, setCounterargumentRequestId] = useState<
-string | null
-
-(null);
+const [counterargumentRequestId, setCounterargumentRequestId] =
+  useState<string | null>(null);
 const [discussionDetails, setDiscussionDetails] =
 useState<DiscussionDetails | null>(null);
 const [selectedProvisionalOptionId, setSelectedProvisionalOptionId] =
