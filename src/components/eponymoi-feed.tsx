@@ -715,6 +715,73 @@ export function EponymoiFeed({
         </section>
       ) : null}
 
+      
+      {feed?.question?.title === "친구의 새 옷에 어떻게 답할까?" &&
+        feed.posts.some((post) =>
+          post.publicStatement.startsWith("[시연용 예시]")
+        ) && (
+          <details
+            open
+            className="mt-5 rounded-2xl border border-[#E6E2D6] bg-[#FBFAF6] p-5 sm:p-6"
+          >
+            <summary className="cursor-pointer text-sm font-medium text-[#35433A]">
+              시연용 선택지 통계 (가상 데이터)
+            </summary>
+
+            <p className="mt-2 text-xs leading-5 text-[#77796F]">
+              가상 응답자 20명 · 실제 사용자 집계와 무관한 발표용 예시입니다.
+            </p>
+
+            <ul className="mt-4 space-y-4">
+              {[
+                {
+                  label: "예쁘다고 말할래.",
+                  count: 6
+                },
+                {
+                  label: "솔직하게 내 취향은 아니라고 말할래.",
+                  count: 4
+                },
+                {
+                  label: "직접적인 평가를 피할래.",
+                  count: 2
+                },
+                {
+                  label: "상황에 따라 다를 것 같아.",
+                  count: 8
+                },
+              ].map((option) => {
+                const percentage = (option.count / 20) * 100;
+
+                return (
+                  <li
+                    key={option.label}
+                    className="space-y-2 text-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-[#536056]">
+                        {option.label}
+                      </span>
+
+                      <span className="shrink-0 text-[#35483E]">
+                        {option.count}명 · {percentage.toFixed(1)}%
+                      </span>
+                    </div>
+
+                    <div className="h-2.5 overflow-hidden rounded-full bg-[#E6E2D6]">
+                      <div
+                        className="h-full rounded-full bg-[#788B78]"
+                        style={{ width: percentage + "%" }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
+
+
       {isLoading ? (
         <div
           aria-live="polite"
